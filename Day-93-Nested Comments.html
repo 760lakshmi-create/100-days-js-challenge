@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Nested Dynamic Comments — Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --muted:#94a3b8; --accent:#7c3aed;
+    --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  body{
+    font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    margin:0;background:linear-gradient(180deg,#071026 0%, #07121b 60%);color:#e6eef8;
+    padding:28px;min-height:100vh;
+    display:flex;align-items:flex-start;justify-content:center;
+  }
+
+  .wrap{
+    width:100%;max-width:920px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+    border-radius:12px;padding:18px;box-shadow:0 10px 30px rgba(2,6,23,0.6);
+    border:1px solid rgba(255,255,255,0.03);
+  }
+
+  header{
+    display:flex;align-items:center;gap:12px;margin-bottom:14px;
+  }
+  header h1{margin:0;font-size:18px;letter-spacing:0.2px}
+  header p{margin:0;color:var(--muted);font-size:13px}
+
+  .composer{
+    background:var(--card);padding:12px;border-radius:10px;margin-bottom:16px;
+    display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(255,255,255,0.02)
+  }
+  .avatar{
+    width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#2dd4bf);
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:white;
+    flex-shrink:0;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,0.5)
+  }
+  .composer .controls{flex:1}
+  .composer textarea{
+    width:100%;min-height:72px;background:transparent;border:1px dashed rgba(255,255,255,0.03);
+    color:inherit;padding:10px;border-radius:8px;resize:vertical;font-size:14px;
+  }
+  .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .btn{
+    background:linear-gradient(90deg,var(--accent),#5b21b6);border:none;padding:8px 12px;border-radius:8px;
+    color:white;font-weight:600;cursor:pointer;font-size:14px;
+  }
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+  .comments{margin-top:8px}
+  .comment{
+    background:var(--glass);padding:12px;border-radius:10px;margin-bottom:10px;border-left:3px solid rgba(255,255,255,0.03);
+    display:flex;gap:10px;align-items:flex-start;
+  }
+  .meta{
+    display:flex;flex-direction:column;gap:6px;width:100%;
+  }
+  .meta .head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .byline{display:flex;gap:8px;align-items:center}
+  .byline .name{font-weight:600}
+  .byline .time{color:var(--muted);font-size:12px}
+  .body{margin-top:6px;color:#dbeafe;font-size:14px;white-space:pre-wrap}
+  .actions{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px}
+  .actions button{background:transparent;border:none;color:inherit;cursor:pointer;padding:6px;border-radius:6px}
+  .score{background:rgba(255,255,255,0.02);padding:4px 8px;border-radius:6px;font-weight:600}
+  .children{margin-left:54px;margin-top:10px}
+  .small{font-size:12px;color:var(--muted)}
+  .collapse-btn{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:13px}
+  /* reply composer */
+  .mini-composer{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
+  .mini-composer textarea{min-height:56px}
+  /* responsiveness */
+  @media (max-width:560px){
+    .composer textarea{min-height:64px}
+    .children{margin-left:44px}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <header>
+      <div>
+        <h1>Nested Comments</h1>
+        <p>Create threaded conversations — fully dynamic & persistent.</p>
+      </div>
+    </header>
+
+    <section class="composer" id="mainComposer">
+      <div class="avatar" id="userAvatar">U</div>
+      <div class="controls">
+        <input id="displayName" placeholder="Your name (optional)" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit;margin-bottom:8px" />
+        <textarea id="mainText" placeholder="Write a comment..." ></textarea>
+        <div class="row">
+          <button class="btn" id="postBtn">Post Comment</button>
+          <button class="btn ghost" id="clearBtn">Clear</button>
+          <div style="margin-left:auto" class="small">Saved locally on your browser</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="comments" id="commentsRoot" aria-live="polite"></section>
+  </div>
+
+<script>
+/*
+  Nested Comments - Single-file JS
+  Features:
+  - Data structure: tree of nodes
+  - Persist to localStorage
+  - Reply/Edit/Delete/Upvote/Collapse
+  - Simple relative time
+*/
+
+const LS_KEY = 'nested-comments-demo-v1';
+
+function uid(prefix='c'){
+  return prefix + Math.random().toString(36).slice(2,9);
+}
+
+function nowISO(){ return new Date().toISOString(); }
+
+function timeAgo(iso){
+  const d = new Date(iso), s = Math.floor((Date.now() - d)/1000);
+  if (s < 10) return 'just now';
+  if (s < 60) return   `${s}s`;
+  if (s < 3600) return `${Math.floor(s/60)}m`;
+  if (s < 86400) return `${Math.floor(s/3600)}h`;
+  return `${Math.floor(s/86400)}d`;
+}
+
+// load/save
+function loadData(){
+  const raw = localStorage.getItem(LS_KEY);
+  if (!raw) return {comments:[], users:{}}; 
+  try { return JSON.parse(raw); } catch(e){ return {comments:[], users:{}}; }
+}
+function saveData(state){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+// sample starter
+let state = loadData();
+if (!state.comments || state.comments.length===0){
+  state = {
+    comments: [
+      { id: uid(), author: 'Admin', avatar: 'A', text: 'Welcome! Yeh nested demo hai — reply karke dekho.', createdAt: nowISO(), score: 3, collapsed:false, children: [
+        { id: uid(), author: 'Rohit', avatar: 'R', text: 'Nice design — localStorage bhi hai 👍', createdAt: nowISO(), score:1, collapsed:false, children:[] }
+      ] }
+    ],
+    users: {}
+  };
+  saveData(state);
+}
+
+// RENDER
+const root = document.getElementById('commentsRoot');
+const nameInput = document.getElementById('displayName');
+const mainText = document.getElementById('mainText');
+const postBtn = document.getElementById('postBtn');
+const clearBtn = document.getElementById('clearBtn');
+const avatarEl = document.getElementById('userAvatar');
+
+function initials(name){
+  if(!name) return 'U';
+  return name.split(' ').map(s=>s[0]?.toUpperCase()).slice(0,2).join('');
+}
+function render(){
+  root.innerHTML = '';
+  for (const c of state.comments){
+    root.appendChild(renderComment(c));
+  }
+}
+function renderComment(node){
+  const wrap = document.createElement('div');
+  wrap.className = 'comment';
+  wrap.dataset.id = node.id;
+
+  const av = document.createElement('div');
+  av.className = 'avatar';
+  av.textContent = node.avatar ?? initials(node.author);
+
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+
+  // head
+  const head = document.createElement('div');
+  head.className = 'head';
+
+  const by = document.createElement('div');
+  by.className = 'byline';
+  const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = node.author || 'Anonymous';
+  const tm = document.createElement('div'); tm.className = 'time'; tm.textContent = timeAgo(node.createdAt);
+  by.appendChild(nm); by.appendChild(tm);
+
+  const right = document.createElement('div');
+  right.style.display='flex'; right.style.alignItems='center'; right.style.gap='8px';
+
+  const score = document.createElement('div'); score.className='score'; score.textContent = node.score || 0;
+  const collapseBtn = document.createElement('button'); collapseBtn.className='collapse-btn'; collapseBtn.title='Collapse/Expand'; collapseBtn.textContent = node.collapsed ? 'Expand' : 'Collapse';
+
+  right.appendChild(score);
+  right.appendChild(collapseBtn);
+
+  head.appendChild(by); head.appendChild(right);
+
+  // body
+  const body = document.createElement('div');
+  body.className = 'body'; body.textContent = node.text;
+
+  // actions
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  const replyBtn = document.createElement('button'); replyBtn.textContent='Reply';
+  const editBtn = document.createElement('button'); editBtn.textContent='Edit';
+  const delBtn = document.createElement('button'); delBtn.textContent='Delete';
+  const upBtn = document.createElement('button'); upBtn.textContent='▲';
+  const downBtn = document.createElement('button'); downBtn.textContent='▼';
+
+  actions.appendChild(upBtn);
+  actions.appendChild(downBtn);
+  actions.appendChild(replyBtn);
+  actions.appendChild(editBtn);
+  actions.appendChild(delBtn);
+
+  meta.appendChild(head);
+  meta.appendChild(body);
+  meta.appendChild(actions);
+
+  wrap.appendChild(av);
+  wrap.appendChild(meta);
+
+  // children container
+  const childrenWrap = document.createElement('div');
+  childrenWrap.className = 'children';
+  if (node.collapsed) childrenWrap.style.display = 'none';
+
+  // reply composer placeholder (hidden until click)
+  const replyHolder = document.createElement('div');
+  replyHolder.className = 'reply-holder';
+
+  // render children recursively
+  if (node.children && node.children.length){
+    for (const ch of node.children){
+      childrenWrap.appendChild(renderComment(ch));
+    }
+  }
+
+  // event handling
+  replyBtn.addEventListener('click', ()=>{
+    if (replyHolder.innerHTML.trim()===''){
+      replyHolder.innerHTML = replyComposer(node.id);
+      childrenWrap.insertBefore(replyHolder, childrenWrap.firstChild);
+      // focus textarea
+      const ta = replyHolder.querySelector('textarea');
+      ta && ta.focus();
+    } else {
+      replyHolder.innerHTML = '';
+    }
+  });
+
+  editBtn.addEventListener('click', ()=>{
+    // inline edit
+    const txt = node.text;
+    meta.querySelector('.body').innerHTML = '';
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.width='100%'; ta.style.minHeight='72px';
+    meta.querySelector('.body').appendChild(ta);
+    const ok = document.createElement('button'); ok.className='btn'; ok.textContent='Save';
+    const canc = document.createElement('button'); canc.className='btn ghost'; canc.textContent='Cancel';
+    meta.querySelector('.body').appendChild(document.createElement('div')).style.marginTop='8px';
+    meta.querySelector('.body').appendChild(ok);
+    meta.querySelector('.body').appendChild(canc);
+    ok.addEventListener('click', ()=>{
+      const v = ta.value.trim(); if (!v) return alert('Comment is empty');
+      updateNodeText(node.id, v);
+    });
+    canc.addEventListener('click', ()=> render());
+  });
+
+  delBtn.addEventListener('click', ()=>{
+    if (!confirm('Delete this comment and all replies?')) return;
+    removeNode(node.id);
+  });
+
+  upBtn.addEventListener('click', ()=> { changeScore(node.id, +1); });
+  downBtn.addEventListener('click', ()=> { changeScore(node.id, -1); });
+
+  collapseBtn.addEventListener('click', ()=>{
+    toggleCollapse(node.id);
+  });
+
+  // update relative time periodically
+  setInterval(()=> {
+    const t = node.createdAt; const el = head.querySelector('.time');
+    if (el) el.textContent = timeAgo(t);
+  }, 30*1000);
+
+  // assemble
+  meta.appendChild(childrenWrap);
+  return wrap;
+}
+
+// small composer html for replies
+function replyComposer(parentId){
+  return `
+    <div class="mini-composer" data-parent="${parentId}">
+      <div class="avatar">${initials(localName())}</div>
+      <div style="flex:1">
+        <input placeholder="Your name (optional)" value="${escapeHtml(localName())}" style="width:100%;padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit;margin-bottom:8px" />
+        <textarea placeholder="Write a reply..."></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn save-reply">Reply</button>
+          <button class="btn ghost cancel-reply">Cancel</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// helpers for data ops (tree traversal)
+function findNodeAndParent(id, nodes = state.comments, parent=null){
+  for (let i=0;i<nodes.length;i++){
+    if (nodes[i].id === id) return { node: nodes[i], parent, idx:i, siblings: nodes };
+    if (nodes[i].children && nodes[i].children.length){
+      const res = findNodeAndParent(id, nodes[i].children, nodes[i]);
+      if (res) return res;
+    }
+  }
+  return null;
+}
+function updateNodeText(id, txt){
+  const found = findNodeAndParent(id);
+  if (!found) return;
+  found.node.text = txt;
+  saveData(state); render();
+}
+function removeNode(id){
+  const found = findNodeAndParent(id);
+  if (!found) return;
+  if (found.parent === null){
+    // top-level
+    state.comments.splice(found.idx,1);
+  } else {
+    // remove from parent's children
+    const container = found.siblings;
+    container.splice(found.idx,1);
+  }
+  saveData(state); render();
+}
+function changeScore(id, delta){
+  const f = findNodeAndParent(id);
+  if (!f) return;
+  f.node.score = (f.node.score || 0) + delta;
+  saveData(state); render();
+}
+function toggleCollapse(id){
+  const f = findNodeAndParent(id);
+  if (!f) return;
+  f.node.collapsed = !f.node.collapsed;
+  saveData(state); render();
+}
+function addReply(parentId, author, text){
+  const f = parentId ? findNodeAndParent(parentId) : null;
+  const newNode = { id: uid(), author: author||'Anonymous', avatar: initials(author), text, createdAt: nowISO(), score:0, collapsed:false, children:[] };
+  if (!f){
+    state.comments.unshift(newNode);
+  } else {
+    f.node.children.unshift(newNode);
+  }
+  saveData(state); render();
+}
+
+// safe escape simple
+function escapeHtml(s=''){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+function localName(){ return nameInput.value.trim(); }
+
+// attach main button
+postBtn.addEventListener('click', ()=>{
+  const text = mainText.value.trim(); if (!text) return alert('Please write something');
+  addReply(null, localName() || 'You', text);
+  mainText.value = '';
+});
+
+// clear storage
+clearBtn.addEventListener('click', ()=>{
+  if (!confirm('Clear all comments from localStorage?')) return;
+  localStorage.removeItem(LS_KEY); state = { comments: [], users: {} }; render();
+});
+
+// delegate reply save/cancel
+root.addEventListener('click', (ev)=>{
+  const el = ev.target;
+  // save reply
+  if (el.classList.contains('save-reply')){
+    const holder = el.closest('.reply-holder') || el.closest('.mini-composer');
+    const ta = holder.querySelector('textarea');
+    const name = holder.querySelector('input')?.value || localName() || 'You';
+    const parentId = holder.closest('[data-parent]')?.dataset.parent || holder.closest('.mini-composer')?.dataset.parent || holder.closest('.children')?.previousElementSibling?.closest('.comment')?.dataset?.id;
+    const pid = holder.closest('[data-parent]')?.dataset.parent || parentId;
+    const text = ta.value.trim();
+    if (!text) return alert('Reply empty');
+    addReply(pid, name, text);
+  }
+  if (el.classList.contains('cancel-reply')){
+    const holder = el.closest('.reply-holder') || el.closest('.mini-composer');
+    if (holder) holder.remove();
+  }
+});
+
+// update avatar live
+nameInput.addEventListener('input', ()=>{ avatarEl.textContent = initials(localName()); });
+
+// initial render
+render();
+</script>
+</body>
+</html>
