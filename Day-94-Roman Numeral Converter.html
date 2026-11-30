@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Unicode Finder — Light Theme</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f9fc; --card:#ffffff; --muted:#63738a; --accent1:#7c3aed; --accent2:#06b6d4; --glass: rgba(2,6,23,0.03);
+    --text:#0b1824; --subtle:#e6eef8; --shadow: 0 8px 28px rgba(9,30,66,0.08);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; font-family:'Poppins',system-ui,Segoe UI,Roboto,Arial;
+    background: linear-gradient(180deg,var(--bg),#ffffff);
+    color:var(--text); display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .card{ width:100%; max-width:1100px; background:var(--card); border-radius:16px; padding:18px; box-shadow:var(--shadow); border:1px solid rgba(15,23,42,0.04); display:grid; grid-template-columns: 1fr 380px; gap:18px; }
+  header{ display:flex; align-items:center; justify-content:space-between; gap:12px }
+  h1{ font-size:20px; margin:0; letter-spacing:0.2px}
+  .left{ display:flex; flex-direction:column; gap:12px }
+  .inputRow{ display:flex; gap:8px; align-items:center }
+  input[type="text"], textarea, select{
+    background:var(--subtle); border:1px solid rgba(15,23,42,0.06); color:var(--text); padding:10px 12px; border-radius:10px; outline:none;
+  }
+  textarea{ min-height:80px; resize:vertical; width:100%; }
+  .btn{ padding:10px 12px; border-radius:10px; background:linear-gradient(90deg,var(--accent1),var(--accent2)); color:white; font-weight:700; cursor:pointer; border:none; box-shadow:0 6px 18px rgba(12,18,50,0.08); }
+  .smallBtn{ background:transparent; padding:8px 10px; font-weight:600; border-radius:10px; border:1px solid rgba(15,23,42,0.06); cursor:pointer }
+  .previewCard{ border-radius:12px; padding:20px; background:linear-gradient(180deg, rgba(14,25,44,0.01), rgba(14,25,44,0.00)); border:1px solid rgba(15,23,42,0.04); display:flex; gap:14px; align-items:center; }
+  .glyph{ font-size:120px; width:180px; height:160px; display:flex; align-items:center; justify-content:center; border-radius:12px; background: linear-gradient(180deg,#ffffff,#fbfdff); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6); border:1px solid rgba(15,23,42,0.03); }
+  .meta{ flex:1; color:var(--text) }
+  table{ width:100%; border-collapse:collapse; font-size:13px; margin-top:6px }
+  td, th{ padding:8px 10px; border-bottom:1px dashed rgba(15,23,42,0.04); text-align:left; vertical-align:top }
+  th{ color:var(--text); font-weight:700; font-size:12px }
+  .badge{ background:rgba(124,58,237,0.08); padding:6px 8px; border-radius:8px; display:inline-block; font-weight:700; color:var(--accent1) }
+  .right{ display:flex; flex-direction:column; gap:12px }
+  .controls{ background:var(--subtle); padding:12px; border-radius:12px; border:1px solid rgba(15,23,42,0.04) }
+  .muted{ color:var(--muted); font-size:13px }
+  .sampleGrid{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px }
+  .sample{ background:#ffffff; padding:8px 10px; border-radius:10px; cursor:pointer; font-weight:700; border:1px solid rgba(15,23,42,0.04) }
+  footer{ display:flex; justify-content:space-between; align-items:center; margin-top:8px; color:var(--muted); font-size:13px }
+  .kbd{ background:#f0f6ff; padding:6px 8px; border-radius:6px; font-weight:700; border:1px solid rgba(15,23,42,0.03) }
+  @media (max-width:980px){ .card{ grid-template-columns:1fr; } .glyph{ font-size:88px; width:120px; height:120px } }
+</style>
+</head>
+<body>
+  <div class="card" role="application" aria-label="Unicode Character Finder">
+    <div class="left">
+      <header>
+        <div>
+          <h1>Unicode Character Finder</h1>
+          <div class="muted">Paste a character, emoji, or enter a codepoint (U+XXXX, hex, or decimal) then Analyze</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div class="kbd">v1.0</div>
+          <button class="smallBtn" id="helpBtn">Help</button>
+        </div>
+      </header>
+
+      <div>
+        <div class="inputRow">
+          <input id="mainInput" placeholder="Type or paste character(s) or codepoint (e.g. U+1F600 / 1F600 / 128512 / 😀)" />
+          <button class="btn" id="analyzeBtn">Analyze</button>
+          <button class="smallBtn" id="clearBtn">Clear</button>
+        </div>
+
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="smallBtn" id="prevBtn">◀ Prev</button>
+          <button class="smallBtn" id="nextBtn">Next ▶</button>
+          <button class="smallBtn" id="randomBtn">🎲 Random</button>
+          <div style="flex:1"></div>
+          <select id="fontSelect">
+            <option value="system-ui">System UI</option>
+            <option value="Segoe UI Emoji, system-ui">Segoe UI Emoji</option>
+            <option value="Noto Color Emoji, system-ui">Noto Color Emoji</option>
+            <option value="Apple Color Emoji, system-ui">Apple Color Emoji</option>
+            <option value="serif">Serif</option>
+            <option value="monospace">Monospace</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="previewCard" style="margin-top:12px">
+        <div class="glyph" id="glyphBox" title="Click to copy glyph">A</div>
+        <div class="meta">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="badge" id="uLabel">U+0041</div>
+              <div style="margin-top:6px" id="nameLabel">Latin Capital Letter A</div>
+            </div>
+            <div style="text-align:right">
+              <div class="muted">Size</div>
+              <select id="sizeSelect"><option>120</option><option>96</option><option>72</option><option>48</option></select>
+            </div>
+          </div>
+
+          <table id="infoTable" aria-live="polite">
+            <thead><tr><th>Property</th><th>Value</th></tr></thead>
+            <tbody>
+              <!-- filled dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top:10px">
+        <div class="muted">Quick search by name (common):</div>
+        <div class="sampleGrid" id="sampleGrid"></div>
+      </div>
+
+      <footer>
+        <div class="muted">Made with ❤️ — click glyph to copy it</div>
+        <div class="muted">Tip: Enter <span class="kbd">U+2603</span> or paste <span class="kbd">☃</span></div>
+      </footer>
+    </div>
+
+    <aside class="right">
+      <div class="controls">
+        <div style="font-weight:700">Utilities</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="smallBtn" id="showHTML">Show HTML Entity</button>
+          <button class="smallBtn" id="showCSS">Show CSS Escape</button>
+          <button class="smallBtn" id="downloadPNG">Download PNG</button>
+        </div>
+        <div style="margin-top:8px" id="utilOut" class="muted"></div>
+      </div>
+
+      <div class="controls">
+        <div style="font-weight:700">Common Samples</div>
+        <div class="sampleGrid" id="samplesRight"></div>
+      </div>
+
+      <div class="controls">
+        <div style="font-weight:700">About</div>
+        <div class="muted" style="margin-top:6px">This tool computes codepoints, UTF-8/UTF-16 bytes and helpful escapes offline. Unicode name is looked up from a small built‑in list for common glyphs; for exact official name use an online Unicode database lookup.</div>
+      </div>
+    </aside>
+  </div>
+
+<script>
+  // small offline name map for common symbols/emoji
+  const NAME_MAP = {
+    0x2603: "SNOWMAN",
+    0x1F600: "GRINNING FACE",
+    0x1F601: "GRINNING FACE WITH SMILING EYES",
+    0x1F984: "UNICORN FACE",
+    0x2665: "BLACK HEART SUIT",
+    0x1F4A9: "PILE OF POO",
+    0x2728: "SPARKLES",
+    0x2600: "BLACK SUN WITH RAYS",
+    0x1F31E: "SUN WITH FACE",
+    0x1F319: "CRESCENT MOON",
+    0x1F525: "FIRE",
+    0x1F4AF: "HUNDRED POINTS",
+    0x1F44D: "THUMBS UP SIGN",
+    0x1F44E: "THUMBS DOWN",
+    0x1F3C6: "TROPHY",
+    0x1F389: "PARTY POPPER",
+    0x2705: "WHITE HEAVY CHECK MARK",
+    0x274C: "CROSS MARK",
+    0x1F3B5: "MUSICAL NOTE",
+    0x2615: "HOT BEVERAGE",
+    0x1F6C0: "BATH",
+    0x1F52C: "MICROSCOPE"
+    // add more as desired
+  };
+
+  // small common samples list
+  const SAMPLES = [0x2603,0x1F600,0x1F984,0x2665,0x1F4A9,0x2728,0x2600,0x1F31E,0x1F319,0x2705,0x274C,0x1F389,0x1F3B5];
+
+  // helpers
+  const mainInput = document.getElementById('mainInput');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const glyphBox = document.getElementById('glyphBox');
+  const uLabel = document.getElementById('uLabel');
+  const nameLabel = document.getElementById('nameLabel');
+  const infoTable = document.querySelector('#infoTable tbody');
+  const sizeSelect = document.getElementById('sizeSelect');
+  const fontSelect = document.getElementById('fontSelect');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const randomBtn = document.getElementById('randomBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const sampleGrid = document.getElementById('sampleGrid');
+  const samplesRight = document.getElementById('samplesRight');
+  const utilOut = document.getElementById('utilOut');
+
+  let currentIndex = 0;
+  let lastCodepoints = []; // array of codepoints for current input (if string)
+
+  // populate samples
+  function renderSamples(container){
+    container.innerHTML = '';
+    SAMPLES.forEach(cp=>{
+      const b = document.createElement('div');
+      b.className = 'sample';
+      b.textContent = String.fromCodePoint(cp) + '  U+' + cp.toString(16).toUpperCase();
+      b.title = NAME_MAP[cp] || '';
+      b.addEventListener('click', ()=> {
+        analyzeCodepoint(cp);
+      });
+      container.appendChild(b);
+    });
+  }
+  renderSamples(sampleGrid); renderSamples(samplesRight);
+
+  function analyzeTextInput(text){
+    text = text.trim();
+    if (!text) return;
+    if (/^(u\+|0x|[0-9a-f]+|\d+)/i.test(text) && text.split(/\s|,|;/).length > 0) {
+      const parts = text.split(/\s|,|;/).filter(Boolean);
+      const allAreChars = parts.every(p=> p.length <=2 && p.codePointAt(0) !== undefined && /^[\s\w\W]$/.test(p) && !/^(u\+|0x|\d+$)/i.test(p));
+      if (allAreChars && parts.length <= 8) {
+        const cps = [];
+        for (const p of parts){ cps.push(p.codePointAt(0)); }
+        analyzeCodepointsArray(cps);
+        return;
+      } else {
+        const cps = [];
+        for (const p of parts){
+          const parsed = parseCodepointString(p);
+          if (parsed !== null) cps.push(parsed);
+        }
+        if (cps.length) { analyzeCodepointsArray(cps); return; }
+      }
+    }
+    const cps = Array.from(text).map(ch => ch.codePointAt(0));
+    analyzeCodepointsArray(cps);
+  }
+
+  function parseCodepointString(s){
+    s = s.trim().toLowerCase();
+    if (s.startsWith('u+')) s = s.slice(2);
+    if (s.startsWith('0x')) s = s.slice(2);
+    if (/^[0-9a-f]+$/i.test(s)) { return parseInt(s, /[a-f]/i.test(s) ? 16 : 10); }
+    const n = Number(s);
+    if (!Number.isNaN(n)) return n;
+    return null;
+  }
+
+  function analyzeCodepointsArray(cps){ lastCodepoints = cps; if (!cps.length) return; currentIndex = 0; renderAtIndex(currentIndex); }
+  function analyzeCodepoint(cp){ analyzeCodepointsArray([cp]); }
+
+  function renderAtIndex(i){
+    const cp = lastCodepoints[i]; if (cp === undefined) return;
+    const ch = String.fromCodePoint(cp);
+    glyphBox.textContent = ch; glyphBox.style.fontFamily = fontSelect.value; glyphBox.style.fontSize = sizeSelect.value + 'px';
+    uLabel.textContent = 'U+' + cp.toString(16).toUpperCase().padStart(4,'0');
+    nameLabel.textContent = NAME_MAP[cp] ? NAME_MAP[cp] : '(Name unknown — use online Unicode DB for official name)';
+    populateInfo(cp, ch);
+  }
+
+  function populateInfo(cp, ch){
+    infoTable.innerHTML = '';
+    const rows = [
+      ['Character', `<div style="font-size:28px">${escapeHtml(ch)}</div>`],
+      ['Codepoint (hex)', 'U+' + cp.toString(16).toUpperCase().padStart(4,'0')],
+      ['Decimal', cp.toString(10)],
+      ['HTML entity', `&#x${cp.toString(16).toUpperCase()};  —  &#${cp};`],
+      ['CSS escape', `\\${cp.toString(16).toUpperCase().padStart(4,'0')}`],
+      ['JavaScript escape', `\\u{${cp.toString(16).toUpperCase()}}`],
+      ['UTF-16 code units', utf16Units(cp)],
+      ['UTF-8 bytes', utf8Bytes(cp)],
+      ['Block (approx)', getUnicodeBlock(cp)]
+    ];
+    for (const [k,v] of rows){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<th>${k}</th><td style="font-family:monospace">${v}</td>`;
+      infoTable.appendChild(tr);
+    }
+  }
+
+  function utf16Units(cp){ if (cp <= 0xFFFF){ return '0x' + cp.toString(16).toUpperCase().padStart(4,'0'); } else { const high = Math.floor((cp - 0x10000)/0x400) + 0xD800; const low = ((cp - 0x10000) % 0x400) + 0xDC00; return '0x' + high.toString(16).toUpperCase() + ', 0x' + low.toString(16).toUpperCase(); } }
+  function utf8Bytes(cp){ const ch = String.fromCodePoint(cp); const enc = new TextEncoder().encode(ch); return Array.from(enc).map(b => '0x' + b.toString(16).toUpperCase().padStart(2,'0')).join(' '); }
+  function getUnicodeBlock(cp){ const BLOCKS = [[0x0000,0x007F,'Basic Latin'],[0x0080,0x00FF,'Latin-1 Supplement'],[0x0100,0x017F,'Latin Extended-A'],[0x0370,0x03FF,'Greek and Coptic'],[0x0400,0x04FF,'Cyrillic'],[0x0530,0x058F,'Armenian'],[0x0900,0x097F,'Devanagari'],[0x2000,0x206F,'General Punctuation'],[0x2190,0x21FF,'Arrows'],[0x2600,0x26FF,'Misc Symbols'],[0x2700,0x27BF,'Dingbats'],[0x1F300,0x1F5FF,'Misc Symbols & Pictographs'],[0x1F600,0x1F64F,'Emoticons'],[0x1F300,0x1F6FF,'Emoji (range)']]; for (const [s,e,name] of BLOCKS){ if (cp >= s && cp <= e) return name; } return 'Other / Private'; }
+  function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  analyzeBtn.addEventListener('click', ()=> analyzeTextInput(mainInput.value));
+  mainInput.addEventListener('keydown', (e)=> { if (e.key === 'Enter') { e.preventDefault(); analyzeTextInput(mainInput.value); } });
+
+  glyphBox.addEventListener('click', async ()=>{ try{ await navigator.clipboard.writeText(glyphBox.textContent); flash(glyphBox, 'Copied'); }catch(e){ flash(glyphBox, 'Fail'); } });
+
+  prevBtn.addEventListener('click', ()=> { if (!lastCodepoints.length) return; currentIndex = (currentIndex - 1 + lastCodepoints.length) % lastCodepoints.length; renderAtIndex(currentIndex); });
+  nextBtn.addEventListener('click', ()=> { if (!lastCodepoints.length) return; currentIndex = (currentIndex + 1) % lastCodepoints.length; renderAtIndex(currentIndex); });
+  randomBtn.addEventListener('click', ()=> { const pick = Math.random() < 0.6 ? Math.floor(0x20 + Math.random()*(0x2600-0x20)) : Math.floor(0x1F300 + Math.random()*(0x1FAFF-0x1F300)); analyzeCodepoint(pick); });
+  clearBtn.addEventListener('click', ()=> { mainInput.value = ''; lastCodepoints = []; infoTable.innerHTML=''; glyphBox.textContent='A'; uLabel.textContent='U+----'; nameLabel.textContent='—'; utilOut.textContent = ''; });
+
+  fontSelect.addEventListener('change', ()=> glyphBox.style.fontFamily = fontSelect.value);
+  sizeSelect.addEventListener('change', ()=> glyphBox.style.fontSize = sizeSelect.value + 'px');
+
+  document.getElementById('showHTML').addEventListener('click', ()=>{ if (!lastCodepoints.length) return; const cp = lastCodepoints[currentIndex]; utilOut.textContent = `HTML entity: &#x${cp.toString(16).toUpperCase()};  —  &#${cp};`; });
+  document.getElementById('showCSS').addEventListener('click', ()=>{ if (!lastCodepoints.length) return; const cp = lastCodepoints[currentIndex]; utilOut.textContent = `CSS escape: \\${cp.toString(16).toUpperCase().padStart(4,'0')}  (use in content: "\\2603")`; });
+  document.getElementById('downloadPNG').addEventListener('click', ()=>{ if (!lastCodepoints.length) return; const cp = lastCodepoints[currentIndex]; const ch = String.fromCodePoint(cp); const size = 512; const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size; const ctx = canvas.getContext('2d'); const g = ctx.createLinearGradient(0,0,size,size); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#fbfdff'); ctx.fillStyle = g; ctx.fillRect(0,0,size,size); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#0b1824'; ctx.font = `${Math.max(180, Math.floor(size*0.5))}px ${fontSelect.value}`; ctx.fillText(ch, size/2, size/2); const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = `U+${cp.toString(16).toUpperCase()}.png`; a.click(); });
+
+  function flash(el, text){ const old = el.textContent; el.textContent = text; setTimeout(()=> el.textContent = old, 800); }
+
+  function parseAndAnalyzeFlexible(s){ s = s.trim(); if (!s) return; if (s.length <= 4 && Array.from(s).length === 1 && !/^(u\+|0x|\d+)/i.test(s)) { analyzeTextInput(s); return; } analyzeTextInput(s); }
+
+  document.getElementById('helpBtn').addEventListener('click', ()=>{ alert('How to use:\n- Paste a character (e.g. 😀) and press Analyze.\n- Enter a codepoint like U+2603 or 1F600 or 128512 and press Analyze.\n- Use Prev/Next to navigate when input has multiple characters.\n- Official Unicode names require an online Unicode DB; this tool includes a small offline list for common glyphs.'); });
+
+  glyphBox.style.fontFamily = fontSelect.value; glyphBox.style.fontSize = sizeSelect.value + 'px';
+  analyzeCodepoint(0x0041);
+</script>
+</body>
+</html>
