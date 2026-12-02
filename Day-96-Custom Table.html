@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Table Sort Pro — Ultimate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700;900&display=swap');
+
+  :root{
+    --bg-1:#0f1720;
+    --card: rgba(255,255,255,0.06);
+    --glass: rgba(255,255,255,0.06);
+    --accent-1: #6a11cb;
+    --accent-2: #2575fc;
+    --neon: #52ffa8;
+    --muted: rgba(255,255,255,0.6);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%; margin:0; font-family:'Poppins',sans-serif; background: linear-gradient(160deg,#071124 0%, #0f1720 45%); color:#e8eef8;}
+  .wrap{min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:28px;}
+
+  /* container */
+  .card{
+    width:100%;
+    max-width:1100px;
+    border-radius:16px;
+    padding:20px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    box-shadow: 0 10px 40px rgba(5,8,20,0.8), inset 0 1px 0 rgba(255,255,255,0.02);
+    border:1px solid rgba(255,255,255,0.03);
+    backdrop-filter: blur(10px);
+    overflow:hidden;
+    position:relative;
+  }
+
+  header.header{
+    display:flex; align-items:center; gap:16px; margin-bottom:18px;
+  }
+  .logo{
+    width:64px; height:64px; border-radius:12px;
+    background: linear-gradient(135deg,var(--accent-1),var(--accent-2));
+    display:flex; align-items:center; justify-content:center; font-weight:900; font-size:20px;
+    box-shadow: 0 6px 18px rgba(99, 52, 255, 0.18);
+  }
+  .title h1{margin:0; letter-spacing:0.2px; font-size:20px;}
+  .title p{margin:0; font-size:12px; color:var(--muted);}
+
+  /* form row */
+  .controls{
+    display:flex; gap:12px; align-items:center; margin-bottom:14px; flex-wrap:wrap;
+  }
+  .input, .input-sm {
+    background: rgba(255,255,255,0.03);
+    border:1px solid rgba(255,255,255,0.04);
+    padding:10px 12px; border-radius:10px; color:inherit; font-size:14px;
+    outline:none; min-width:120px;
+    transition: transform .18s ease, box-shadow .18s;
+  }
+  .input:focus{ box-shadow:0 6px 30px rgba(38,100,255,0.12); transform:translateY(-2px); border-color: rgba(99,52,255,0.25) }
+  .btn {
+    background: linear-gradient(90deg,var(--accent-1),var(--accent-2)); border:none;color:#fff;padding:10px 14px;border-radius:10px;font-weight:600;cursor:pointer;
+    box-shadow: 0 8px 22px rgba(74,38,255,0.12);
+  }
+  .btn.ghost { background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--muted); }
+  .btn.warn { background: linear-gradient(90deg,#ff9a2a,#ff6b6b); }
+
+  /* search area */
+  .searchArea{ display:flex; gap:8px; margin-bottom:16px; align-items:center; }
+  .searchArea .search{ flex:1; display:flex; gap:8px; align-items:center;}
+  .search .icon{width:44px;height:44px;border-radius:10px;background:linear-gradient(90deg,#ffffff06,#ffffff03);display:flex;align-items:center;justify-content:center;font-size:16px}
+  .search input{flex:1; border-radius:10px; padding:12px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.03); color:inherit; outline:none}
+  .meta{display:flex; gap:8px; align-items:center; justify-content:flex-end; min-width:300px}
+
+  /* table wrapper */
+  .tableWrap{ margin-top:4px; border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.03); background:linear-gradient(180deg, rgba(0,0,0,0.12), rgba(255,255,255,0.01));}
+  table{ width:100%; border-collapse:collapse; min-width:720px; }
+  thead th{
+    text-align:left; padding:14px 18px; font-weight:700; font-size:13px; background:linear-gradient(90deg, rgba(82,255,168,0.12), rgba(99,52,255,0.06));
+    color:#061322; position:relative; cursor:pointer; user-select:none;
+  }
+  thead th .sort {
+    margin-left:10px; opacity:0.9; font-size:12px; color:#08304a;
+  }
+  tbody td{ padding:14px 18px; border-bottom:1px solid rgba(255,255,255,0.02); vertical-align:middle; color:var(--muted); font-size:14px;}
+  tbody tr{ transition: background .18s ease, transform .12s ease; }
+  tbody tr:hover { background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); transform: translateY(-2px); }
+  tbody tr.dragging { opacity:0.6; transform:scale(.995) }
+
+  td.center{ text-align:center }
+  .actions{ display:flex; gap:8px; justify-content:center; }
+  .chip{ padding:6px 8px; border-radius:8px; font-size:13px; font-weight:600; color:#061322 }
+  .chip.cat{ background: linear-gradient(90deg,#fff,#fff); opacity:.08 }
+  .smallIcon{ width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:rgba(255,255,255,0.02); cursor:pointer}
+  .smallIcon:hover{ transform:translateY(-2px) }
+
+  /* pagination */
+  .footerBar{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 6px; margin-top:12px }
+  .pager{ display:flex; gap:8px; align-items:center; }
+  .pageBtn{ background:transparent; border:1px solid rgba(255,255,255,0.04); color:var(--muted); padding:8px 10px; border-radius:8px; cursor:pointer }
+  .pageBtn.active{ background:linear-gradient(90deg,var(--accent-1),var(--accent-2)); color:#fff; border:none; box-shadow:0 8px 26px rgba(74,38,255,0.12) }
+
+  /* toast */
+  .toastWrap{ position:fixed; right:20px; bottom:20px; display:flex; flex-direction:column; gap:10px; z-index:2000 }
+  .toast{ background:linear-gradient(90deg,#071124bb,#0f1720bb); padding:12px 14px; color:#fff; border-radius:10px; box-shadow:0 8px 40px rgba(0,0,0,0.6); min-width:220px; display:flex; align-items:center; gap:10px; transform:translateY(20px); opacity:0; transition:all .3s ease; }
+  .toast.show{ opacity:1; transform:translateY(0) }
+
+  /* responsive */
+  @media (max-width:880px){
+    .meta{ width:100%; justify-content:space-between; }
+    .card{ padding:12px }
+    table{ min-width:600px }
+  }
+  @media (max-width:640px){
+    .search input{ padding:10px }
+    thead th, tbody td{ padding:10px }
+    .logo{display:none}
+  }
+
+  /* light theme overrides persisted via body.light */
+  body.light{
+    background: linear-gradient(160deg,#f5f7fb 0%, #eef3fb 45%);
+    color:#0b1720;
+  }
+  body.light .card{ background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.95)); color:#0b1720; box-shadow:0 8px 30px rgba(3,6,20,0.06)}
+  body.light thead th{ color:#08243a; background: linear-gradient(90deg,#d1eaff,#90caf9)}
+  body.light tbody td{ color:#0b1720 }
+  body.light .btn.ghost{ color:#08243a }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="application" aria-label="Table Pro Ultimate">
+      <header class="header">
+        <div class="logo">TS</div>
+        <div class="title">
+          <h1>Custom Table — Pro Ultimate</h1>
+          <p>Smart, animated, and production-ready table with sorting, drag, edit & export.</p>
+        </div>
+        <div style="flex:1"></div>
+        <div style="display:flex; gap:8px; align-items:center">
+          <button class="btn ghost" id="copyBtn" title="Copy visible table">Copy</button>
+          <button class="btn ghost" id="csvBtn" title="Export CSV">Export</button>
+          <button class="btn ghost" id="themeBtn" title="Toggle theme">🌗</button>
+        </div>
+      </header>
+
+      <!-- add / edit form -->
+      <div class="controls">
+        <input id="inpName" class="input" placeholder="Enter Name (e.g., JavaScript)">
+        <input id="inpCategory" class="input" placeholder="Enter Category (e.g., Web)">
+        <input id="inpYear" class="input input-sm" placeholder="Year" type="number" min="1900" max="2099">
+        <button class="btn" id="addBtn">Add Item</button>
+        <button class="btn ghost" id="clearBtn">Clear</button>
+      </div>
+
+      <div class="searchArea">
+        <div class="search">
+          <div class="icon">🔎</div>
+          <input id="searchInput" placeholder="Search for names, categories, years..." />
+        </div>
+        <div class="meta">
+          <label style="font-size:13px; color:var(--muted)">Rows per page:
+            <select id="perPage" class="input-sm" style="min-width:70px">
+              <option>5</option><option selected>8</option><option>12</option><option>20</option>
+            </select>
+          </label>
+          <button class="btn ghost" id="resetStorage">Reset Data</button>
+        </div>
+      </div>
+
+      <!-- table -->
+      <div class="tableWrap" id="tableWrap">
+        <table id="dataTable" aria-live="polite" role="table">
+          <thead>
+            <tr>
+              <th data-col="sno">S.no <span class="sort">⇅</span></th>
+              <th data-col="name">Name <span class="sort">⇅</span></th>
+              <th data-col="category">Category <span class="sort">⇅</span></th>
+              <th data-col="year">Year <span class="sort">⇅</span></th>
+              <th class="center">Edit</th>
+              <th class="center">Delete</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="footerBar">
+        <div class="pager">
+          <button class="pageBtn" id="prevPage">Prev</button>
+          <div id="pageNumbers" style="display:flex; gap:6px; align-items:center"></div>
+          <button class="pageBtn" id="nextPage">Next</button>
+        </div>
+        <div style="font-size:13px; color:var(--muted)">Showing <span id="showRange">0</span> of <strong id="totalCount">0</strong> items</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toastWrap" id="toasts"></div>
+
+<script>
+/* --------- Data & Persistence --------- */
+const STORAGE_KEY = 'tableProUltimate_v1';
+let data = [
+  {name:'HTML', category:'Web', year:1993},
+  {name:'Java', category:'Programming', year:1995},
+  {name:'JavaScript', category:'Web', year:1995},
+  {name:'MongoDB', category:'Database', year:2007},
+  {name:'Python', category:'Programming', year:1991}
+];
+const loadSaved = ()=> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){ const parsed = JSON.parse(raw); if(Array.isArray(parsed)) { data = parsed; } }
+  } catch(e){ console.warn('load err', e) }
+};
+const saveData = ()=> localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+
+loadSaved();
+
+/* --------- UI references --------- */
+const tbody = document.getElementById('tbody');
+const inpName = document.getElementById('inpName');
+const inpCategory = document.getElementById('inpCategory');
+const inpYear = document.getElementById('inpYear');
+const addBtn = document.getElementById('addBtn');
+const clearBtn = document.getElementById('clearBtn');
+const searchInput = document.getElementById('searchInput');
+const perPageSelect = document.getElementById('perPage');
+const pageNumbers = document.getElementById('pageNumbers');
+const prevPageBtn = document.getElementById('prevPage');
+const nextPageBtn = document.getElementById('nextPage');
+const totalCountEl = document.getElementById('totalCount');
+const showRangeEl = document.getElementById('showRange');
+const csvBtn = document.getElementById('csvBtn');
+const copyBtn = document.getElementById('copyBtn');
+const themeBtn = document.getElementById('themeBtn');
+const resetStorageBtn = document.getElementById('resetStorage');
+
+let currentPage = 1;
+let perPage = parseInt(perPageSelect.value);
+let sortState = { col:null, dir:'asc' }; // col: 'name' | 'category' | 'year' | 'sno'
+
+/* Undo delete */
+let lastDeleted = null;
+
+/* theme */
+(function initTheme(){
+  const light = localStorage.getItem('table_pro_theme') === 'light';
+  if(light) document.body.classList.add('light');
+})();
+
+/* --------- Render helpers --------- */
+function render() {
+  perPage = parseInt(perPageSelect.value);
+  const filter = searchInput.value.trim().toLowerCase();
+  let list = data.map((r,i)=> ({...r, _i:i}));
+  if(filter) {
+    list = list.filter(r => `${r.name} ${r.category} ${r.year}`.toLowerCase().includes(filter));
+  }
+  // sorting
+  if(sortState.col && sortState.col !== 'sno') {
+    list.sort((a,b)=>{
+      let A = a[sortState.col]; let B = b[sortState.col];
+      const num = (typeof A === 'number' && typeof B === 'number');
+      if(!num){ A = String(A).toLowerCase(); B = String(B).toLowerCase(); }
+      if(A < B) return sortState.dir === 'asc' ? -1 : 1;
+      if(A > B) return sortState.dir === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }
+  const total = list.length;
+  const pages = Math.max(1, Math.ceil(total / perPage));
+  if(currentPage > pages) currentPage = pages;
+  const start = (currentPage-1)*perPage;
+  const visible = list.slice(start, start+perPage);
+
+  // render rows
+  tbody.innerHTML = '';
+  visible.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    tr.setAttribute('draggable','true');
+    tr.dataset.index = row._i; // index into original data
+    tr.innerHTML = `
+      <td>${start + idx + 1}</td>
+      <td class="td-name">${escapeHtml(row.name)}</td>
+      <td class="td-cat">${escapeHtml(row.category)}</td>
+      <td class="td-year">${escapeHtml(String(row.year))}</td>
+      <td class="center"><div class="smallIcon edit" title="Edit">✎</div></td>
+      <td class="center"><div class="smallIcon del" title="Delete">✖</div></td>
+    `;
+    addRowDragHandlers(tr);
+    tbody.appendChild(tr);
+
+    // inline edit on double click
+    tr.querySelector('.td-name').addEventListener('dblclick', ()=> makeEditable(tr, 'name'));
+    tr.querySelector('.td-cat').addEventListener('dblclick', ()=> makeEditable(tr, 'category'));
+    tr.querySelector('.td-year').addEventListener('dblclick', ()=> makeEditable(tr, 'year'));
+    tr.querySelector('.edit').addEventListener('click', ()=> startEditRow(tr));
+    tr.querySelector('.del').addEventListener('click', ()=> deleteRow(tr));
+  });
+
+  // pagination UI
+  pageNumbers.innerHTML = '';
+  for(let p=1;p<=pages;p++){
+    const btn = document.createElement('button');
+    btn.className = 'pageBtn' + (p===currentPage ? ' active' : '');
+    btn.textContent = p;
+    btn.addEventListener('click', ()=> { currentPage = p; render(); });
+    pageNumbers.appendChild(btn);
+  }
+  prevPageBtn.disabled = currentPage === 1;
+  nextPageBtn.disabled = currentPage === pages;
+  totalCountEl.innerText = total;
+  showRangeEl.innerText = total ? `${Math.min(total, start+1)}-${Math.min(total,start+visible.length)}` : '0';
+}
+function escapeHtml(s){ return s.replaceAll?.('&','&amp;').replaceAll?.('<','&lt;').replaceAll?.('>','&gt;') || s; }
+
+/* --------- Drag & Drop row reordering --------- */
+let dragSrc = null;
+function addRowDragHandlers(tr){
+  tr.addEventListener('dragstart', (e)=>{
+    dragSrc = tr;
+    tr.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  tr.addEventListener('dragend', ()=> {
+    if(tr) tr.classList.remove('dragging');
+    dragSrc = null;
+  });
+  tr.addEventListener('dragover', (e)=> {
+    e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  });
+  tr.addEventListener('drop', (e)=> {
+    e.preventDefault();
+    if(!dragSrc || dragSrc === tr) return;
+    const srcIdx = parseInt(dragSrc.dataset.index,10);
+    const dstIdx = parseInt(tr.dataset.index,10);
+    // reorder in data array
+    const item = data.splice(srcIdx,1)[0];
+    data.splice(dstIdx,0,item);
+    saveData();
+    render();
+    showToast('Row reordered', 2000);
+  });
+}
+
+/* --------- Add / Edit / Delete --------- */
+addBtn.addEventListener('click', ()=> {
+  const name = inpName.value.trim();
+  const category = inpCategory.value.trim();
+  const year = parseInt(inpYear.value,10);
+  if(!name || !category || !year) { showToast('Please fill all fields',2500); return; }
+  data.push({name, category, year});
+  saveData();
+  clearInputs();
+  // go to last page
+  currentPage = Math.ceil(data.length / perPage);
+  render();
+  animateAdd();
+  showToast('Item added', 1800);
+});
+clearBtn.addEventListener('click', clearInputs);
+function clearInputs(){ inpName.value=''; inpCategory.value=''; inpYear.value=''; inpName.focus(); }
+
+function startEditRow(tr){
+  const idx = parseInt(tr.dataset.index,10);
+  const row = data[idx];
+  inpName.value = row.name; inpCategory.value = row.category; inpYear.value = row.year;
+  // remove the existing item and prefill to re-add after editing
+  data.splice(idx,1);
+  saveData();
+  render();
+  inpName.focus();
+  showToast('Edit values and click Add to save', 2000);
+}
+
+function makeEditable(tr, field){
+  const idx = parseInt(tr.dataset.index,10);
+  const td = tr.querySelector(field === 'name' ? '.td-name' : field === 'category' ? '.td-cat' : '.td-year');
+  const old = td.textContent;
+  td.innerHTML = `<input class="inlineEdit" value="${old}" style="width:100%; padding:6px; border-radius:6px; border:1px solid rgba(0,0,0,0.06)"/>`;
+  const inp = td.querySelector('input');
+  inp.focus(); inp.select();
+  const commit = ()=> {
+    const v = inp.value.trim();
+    if(!v){ td.innerText = old; return; }
+    if(field === 'year' && isNaN(parseInt(v,10))){ showToast('Year must be a number',2000); td.innerText = old; return; }
+    // update original data by finding dataset index
+    const idxReal = parseInt(tr.dataset.index,10);
+    data[idxReal][field] = field === 'year' ? parseInt(v,10) : v;
+    saveData(); render();
+    showToast('Value updated',1300);
+  };
+  inp.addEventListener('blur', commit);
+  inp.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter'){ inp.blur(); }
+    if(e.key === 'Escape'){ td.innerText = old; }
+  });
+}
+
+/* delete with undo */
+function deleteRow(tr){
+  const idx = parseInt(tr.dataset.index,10);
+  lastDeleted = { index: idx, item: data[idx] };
+  data.splice(idx,1);
+  saveData();
+  render();
+  showUndoToast('Item deleted');
+}
+
+/* undo */
+function undoDelete(){
+  if(!lastDeleted) return;
+  data.splice(lastDeleted.index,0,lastDeleted.item);
+  saveData();
+  render();
+  showToast('Delete undone', 1500);
+  lastDeleted = null;
+}
+
+/* --------- sort handlers --------- */
+document.querySelectorAll('thead th[data-col]').forEach(th=>{
+  th.addEventListener('click',(e)=> {
+    const col = th.dataset.col;
+    if(sortState.col === col) sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+    else { sortState.col = col; sortState.dir = 'asc'; }
+    render();
+    showSortIndicator();
+  });
+});
+function showSortIndicator(){
+  document.querySelectorAll('thead th[data-col]').forEach(th=>{
+    const col = th.dataset.col;
+    const span = th.querySelector('.sort');
+    if(sortState.col === col){
+      span.textContent = sortState.dir === 'asc' ? '↑' : '↓';
+    } else span.textContent = '⇅';
+  });
+}
+
+/* --------- search & per page & pagination --------- */
+searchInput.addEventListener('input', ()=> { currentPage = 1; render(); });
+perPageSelect.addEventListener('change', ()=> { currentPage=1; render(); });
+prevPageBtn.addEventListener('click', ()=> { if(currentPage>1) currentPage--; render(); });
+nextPageBtn.addEventListener('click', ()=> { currentPage++; render(); });
+
+/* --------- CSV / Copy / theme / reset --------- */
+csvBtn.addEventListener('click', exportCSV);
+copyBtn.addEventListener('click', copyVisible);
+themeBtn.addEventListener('click', ()=>{
+  document.body.classList.toggle('light');
+  localStorage.setItem('table_pro_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+});
+resetStorageBtn.addEventListener('click', ()=> {
+  if(!confirm('Reset to default sample data?')) return;
+  data = [
+    {name:'HTML', category:'Web', year:1993},
+    {name:'Java', category:'Programming', year:1995},
+    {name:'JavaScript', category:'Web', year:1995},
+    {name:'MongoDB', category:'Database', year:2007},
+    {name:'Python', category:'Programming', year:1991}
+  ];
+  saveData();
+  currentPage=1; render();
+  showToast('Data reset',1400);
+});
+
+function exportCSV(){
+  // only columns: S.no, Name, Category, Year
+  const rows = [['S.no','Name','Category','Year']];
+  // create using current filtered order
+  const filter = searchInput.value.trim().toLowerCase();
+  let list = data.map((r,i)=> ({...r, _i:i}));
+  if(filter) list = list.filter(r => `${r.name} ${r.category} ${r.year}`.toLowerCase().includes(filter));
+  // apply sort
+  if(sortState.col && sortState.col !== 'sno'){
+    list.sort((a,b)=>{
+      let A = a[sortState.col], B = b[sortState.col];
+      const num = (typeof A === 'number' && typeof B === 'number');
+      if(!num){ A = String(A).toLowerCase(); B = String(B).toLowerCase(); }
+      if(A < B) return sortState.dir === 'asc' ? -1 : 1;
+      if(A > B) return sortState.dir === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }
+  list.forEach((r,i)=> rows.push([i+1, r.name, r.category, r.year]));
+  const csv = rows.map(r=> r.map(c=> `"${String(c).replaceAll('"','""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'table_export.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  showToast('CSV exported',1400);
+}
+
+function copyVisible(){
+  const rows = [];
+  const thead = ['S.no','Name','Category','Year'];
+  rows.push(thead.join('\t'));
+  const trs = tbody.querySelectorAll('tr');
+  trs.forEach((tr,i)=>{
+    const cells = Array.from(tr.querySelectorAll('td')).slice(0,4).map(td=>td.textContent.trim());
+    rows.push(cells.join('\t'));
+  });
+  navigator.clipboard.writeText(rows.join('\n')).then(()=> showToast('Copied to clipboard',1500))
+  .catch(()=> showToast('Copy failed',1500));
+}
+
+/* --------- notifications / toast --------- */
+const toastWrap = document.getElementById('toasts');
+function showToast(msg, time=1800){
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<div style="font-weight:700">${msg}</div>`;
+  toastWrap.appendChild(t);
+  setTimeout(()=> t.classList.add('show'),20);
+  setTimeout(()=> { t.classList.remove('show'); setTimeout(()=> t.remove(),300) }, time);
+}
+function showUndoToast(msg){
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<div style="flex:1">${msg}</div><button class="btn ghost" id="undoBtn">Undo</button>`;
+  toastWrap.appendChild(t);
+  setTimeout(()=> t.classList.add('show'),20);
+  const undoBtn = t.querySelector('#undoBtn');
+  undoBtn.addEventListener('click', ()=> { undoDelete(); t.classList.remove('show'); setTimeout(()=> t.remove(),300); });
+  setTimeout(()=> { if(t.parentElement){ t.classList.remove('show'); setTimeout(()=> t.remove(),300) } }, 5000);
+}
+
+/* --------- small animations --------- */
+function animateAdd(){
+  const last = tbody.querySelector('tr:last-child');
+  if(!last) return;
+  last.style.transform = 'translateY(-8px)'; last.style.opacity = '0';
+  setTimeout(()=> { last.style.transition = 'all .38s cubic-bezier(.2,.9,.2,1)'; last.style.transform = ''; last.style.opacity = ''; }, 10);
+}
+
+/* --------- init render & keyboard shortcuts --------- */
+render(); showSortIndicator();
+
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Delete' && lastDeleted) { lastDeleted = null; showToast('Cleared undo'); }
+  if(e.ctrlKey && e.key.toLowerCase() === 'k') { e.preventDefault(); searchInput.focus(); searchInput.select(); }
+});
+
+/* helper to start editing row programmatically from edit icon */
+function startEditRow(tr){
+  // same as double click one field: fill form for editing
+  const idx = parseInt(tr.dataset.index,10);
+  const row = data[idx];
+  inpName.value = row.name; inpCategory.value = row.category; inpYear.value = row.year;
+  // remove item so Add will "save" it as new
+  data.splice(idx,1);
+  saveData(); render();
+  inpName.focus();
+}
+
+/* persistent saving on every change */
+function saveAndRerender(){
+  saveData(); render();
+}
+
+/* expose deleteRow for edit icons */
+window.deleteRow = deleteRow;
+
+/* small utility used by older inline edit - ensure html safe */
+if(!String.prototype.replaceAll) {
+  String.prototype.replaceAll = function(s,t){ return this.split(s).join(t); };
+}
+
+</script>
+</body>
+</html>
