@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PDF Merge — Minimal</title>
+  <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+  <style>
+    :root{
+      --bg:#f4f2f6; --card:#fff; --accent:#e23b3b; --muted:#777; --merge:#ef9b9b;
+      --shadow: 0 12px 28px rgba(0,0,0,0.08);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background:linear-gradient(#eedbc880);; color:#222; min-height:100vh; }
+    .container{max-width:920px;margin:28px auto;padding:20px;}
+    /* FIRST */
+    .hero{ text-align:center; padding:118px 14px 50px;}
+    .hero h1{font-size:38px;margin:6px 0 6px;}
+    .hero p{color:var(--muted); margin:6px 0 18px;}
+    .select-btn{
+      display:inline-block; background:var(--accent); color:white; padding:24px 44px; border-radius:16px;
+      font-size:24px; box-shadow: 0 18px 30px rgba(226,59,59,0.18); cursor:pointer; user-select:none;
+    }
+    input[type=file]{display:none}
+    /* STAGE2 */
+    .stage2{display:none; margin-top:28px; margin-left: 21%;}
+    .files-area{display:flex; gap:18px; flex-wrap:wrap; padding-left: 18px; margin-top: 90px;}
+    .file-card{background:var(--card); width:220px; padding:14px; border-radius:12px; box-shadow:var(--shadow); display:flex; flex-direction:column; align-items:center; margin-bottom: 30px;}
+    .pdf-preview{width:160px;height:180px;border-radius:6px; background:#fafafa; overflow:hidden; display:flex;align-items:center;justify-content:center;}
+    .pdf-name{margin-top:12px; text-align:center; font-size:15px; color:#333;}
+    .remove-btn{margin-top:8px; background:transparent;border:none;color:var(--accent); cursor:pointer;}
+    .note{color:var(--muted); margin-top:12px;}
+    /* floating add */
+    .fab-col{position:fixed; right:18px; top:140px; display:flex; flex-direction:column; gap:12px; z-index:50;}
+    .fab{width:48px;height:48px;border-radius:50%; background:var(--accent); color:#fff; display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer; box-shadow:var(--shadow);}
+    .fab .badge{position:absolute;left:-6px;top:-6px;background:#111;color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px}
+    /* merge bottom */
+    .merge-wrap{position:fixed; left:18px; right:18px; bottom:-140px; transition:bottom .45s cubic-bezier(.2,.9,.25,1); display:flex; justify-content:center; z-index:60;}
+    .merge-wrap.show{bottom:28px}
+    .merge-btn{background:var(--merge); color:#fff; padding:16px 28px; border-radius:12px; font-size:18px; box-shadow: 0 12px 28px rgba(239,155,155,0.28); cursor:pointer; min-width:260px; display:flex;align-items:center;justify-content:center}
+    /* stage3 */
+    .stage3{display:none; padding:40px 10px; text-align:center;}
+    .progress-card{max-width:600px;margin:0 auto;background:var(--card); border-radius:12px; padding:20px; box-shadow:var(--shadow)}
+    .bar{height:12px;background:#eee;border-radius:8px;overflow:hidden}
+    .bar-inner{height:100%;width:0%;background:var(--accent);transition:width .18s linear}
+    .percent{font-size:28px;margin-top:12px;font-weight:700}
+    .sub{color:var(--muted); margin-top:6px; font-weight:600}
+    .download-btn{display:inline-block;margin-top:14px;padding:10px 14px;background:#2b7cff;color:#fff;border-radius:8px;text-decoration:none}
+    @media (max-width:720px){
+      .select-btn{width:88%; font-size:20px; padding:18px 14px;}
+      .file-card{width:170px}
+      .fab{width:44px;height:44px}
+      .merge-btn{min-width:200px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- SCREEN 1 -->
+    <div id="screen1" class="hero">
+      <h1>Merge PDF files</h1>
+      <p>Choose PDF files from your device. Add more — merge when you have 2 or more.</p>
+
+      <label class="select-btn" id="selectBtn">Select PDF files
+        <input id="fileInput" type="file" accept="application/pdf" multiple>
+      </label>
+    </div>
+
+    <!-- SCREEN 2 -->
+    <div id="screen2" class="stage2">
+      <div class="files-area" id="filesGrid"></div>
+      <div class="note" id="noteText">Add more PDFs using the red + button. Minimum 2 PDFs required to Merge.</div>
+    </div>
+
+    <!-- SCREEN 3 -->
+    <div id="screen3" class="stage3">
+      <div class="progress-card">
+        <div id="uploadTitle" style="font-weight:700; font-size:18px;">Uploading file 1 of 1</div>
+        <div style="height:12px;margin-top:12px" class="bar"><div id="barInner" class="bar-inner"></div></div>
+        <div id="percentText" class="percent">0%</div>
+        <div id="subText" class="sub">Uploading...</div>
+
+        <div id="doneArea" style="display:none">
+          <div style="margin-top:10px;color:var(--muted)">Merged successfully.</div>
+          <a id="downloadLink" class="download-btn" href="#" download="merged.pdf">Download merged PDF</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add file input (floating) and floating add button -->
+  <input id="fileAdd" type="file" accept="application/pdf" multiple style="display:none">
+  <div class="fab-col">
+    <div class="fab" id="addFab" title="Add more PDFs">+</div>
+  </div>
+
+  <!-- Merge button bottom -->
+  <div class="merge-wrap" id="mergeWrap">
+    <div class="merge-btn" id="mergeBtn">Merge PDF →</div>
+  </div>
+
+<script>
+  // Elements
+  const fileInput = document.getElementById('fileInput');
+  const fileAdd = document.getElementById('fileAdd');
+  const selectBtn = document.getElementById('selectBtn');
+  const addFab = document.getElementById('addFab');
+  const filesGrid = document.getElementById('filesGrid');
+  const screen1 = document.getElementById('screen1');
+  const screen2 = document.getElementById('screen2');
+  const screen3 = document.getElementById('screen3');
+  const mergeWrap = document.getElementById('mergeWrap');
+  const mergeBtn = document.getElementById('mergeBtn');
+  const barInner = document.getElementById('barInner');
+  const percentText = document.getElementById('percentText');
+  const uploadTitle = document.getElementById('uploadTitle');
+  const subText = document.getElementById('subText');
+  const doneArea = document.getElementById('doneArea');
+  const downloadLink = document.getElementById('downloadLink');
+
+  let files = []; // {file, id, url}
+
+  function uid(){ return Math.random().toString(36).slice(2,9); }
+
+  // initial: show screen1
+  screen1.style.display = 'block'; screen2.style.display = 'none'; screen3.style.display = 'none';
+
+  // Select initial
+  selectBtn.addEventListener('click', ()=> fileInput.click());
+  fileInput.addEventListener('change', e => {
+    const picked = Array.from(e.target.files || []);
+    if(picked.length === 0) return;
+    // hide screen1, show screen2
+    screen1.style.display = 'none';
+    screen2.style.display = 'block';
+    addFiles(picked);
+    fileInput.value = '';
+  });
+
+  // Add more
+  addFab.addEventListener('click', ()=> fileAdd.click());
+  fileAdd.addEventListener('change', e => {
+    const picked = Array.from(e.target.files || []);
+    if(picked.length === 0) return;
+    addFiles(picked);
+    fileAdd.value = '';
+  });
+
+  function addFiles(picked){
+    picked.forEach(f => {
+      // avoid duplicates by name+size
+      if(files.some(x => x.file.name === f.name && x.file.size === f.size)) return;
+      const id = uid();
+      const url = URL.createObjectURL(f);
+      files.push({file: f, id, url});
+    });
+    renderFiles();
+    applyIfElseForMergeButton();
+  }
+
+  function renderFiles(){
+    filesGrid.innerHTML = '';
+    files.forEach((it, idx) => {
+      const card = document.createElement('div'); card.className = 'file-card';
+      const preview = document.createElement('div'); preview.className = 'pdf-preview';
+      const embed = document.createElement('embed'); embed.type = 'application/pdf';
+      embed.src = it.url; embed.width = '160'; embed.height = '180';
+      embed.onerror = ()=> { preview.innerHTML = '<div style="text-align:center;color:var(--accent)">PDF</div>'; }
+      preview.appendChild(embed);
+
+      const name = document.createElement('div'); name.className = 'pdf-name'; name.textContent = it.file.name;
+      const rm = document.createElement('button'); rm.className='remove-btn'; rm.textContent='Remove';
+      rm.addEventListener('click', ()=>{
+        URL.revokeObjectURL(it.url);
+        files = files.filter(x => x.id !== it.id);
+        renderFiles();
+        applyIfElseForMergeButton();
+        // if removed all -> go back to first screen
+        if(files.length === 0){ screen2.style.display='none'; screen1.style.display='block'; }
+      });
+
+      card.appendChild(preview); card.appendChild(name); card.appendChild(rm);
+      filesGrid.appendChild(card);
+    });
+  }
+
+  // If-else for merge button visibility (only when >=2)
+  function applyIfElseForMergeButton(){
+    if(files.length >= 2){
+      mergeWrap.classList.add('show');
+    } else {
+      mergeWrap.classList.remove('show');
+    }
+  }
+
+  // Merge click -> go to stage3 and run simulated upload+merge
+  mergeBtn.addEventListener('click', async ()=>{
+    if(files.length < 2){
+      alert('Please select at least 2 PDFs to merge.');
+      return;
+    }
+    screen2.style.display = 'none';
+    screen3.style.display = 'block';
+    mergeWrap.classList.remove('show');
+    await simulateUploadAndMerge(files);
+  });
+
+  // simulate upload then actual merge using pdf-lib
+  async function simulateUploadAndMerge(filesArr){
+    doneArea.style.display = 'none';
+    barInner.style.width = '0%'; percentText.textContent = '0%';
+    subText.textContent = 'Uploading...';
+    const total = filesArr.length;
+
+    // simulate upload progress per file
+    for(let i=0;i<total;i++){
+      uploadTitle.textContent = `Uploading file ${i+1} of ${total}`;
+      await simulateProgressChunk(i, total);
+    }
+
+    // now show merging anim and perform merge
+    uploadTitle.textContent =` Merging ${total} files...`;
+    subText.textContent = 'Combining files — please wait.';
+    // small animated advance while merging
+    let anim = setInterval(()=> {
+      let cur = parseInt(barInner.style.width) || 0;
+      if(cur < 95){
+        cur += Math.random()*3;
+        barInner.style.width = Math.min(95, cur) + '%';
+        percentText.textContent = Math.floor(cur) + '%';
+      }
+    }, 160);
+
+    try{
+      const mergedBytes = await mergePdfs(filesArr);
+      clearInterval(anim);
+      barInner.style.width = '100%'; percentText.textContent = '100%';
+      uploadTitle.textContent = 'Upload complete';
+      subText.textContent = 'Merged successfully.';
+      // prepare download
+      const blob = new Blob([mergedBytes], {type:'application/pdf'});
+      const url = URL.createObjectURL(blob);
+      downloadLink.href = url;
+      doneArea.style.display = 'block';
+      // On click of download link, browser will download because download attribute present.
+    }catch(err){
+      clearInterval(anim);
+      console.error(err);
+      uploadTitle.textContent = 'Error';
+      subText.textContent = 'Merging failed.';
+      alert('Merging failed: ' + (err && err.message ? err.message : err));
+    }
+  }
+
+  function simulateProgressChunk(index, total){
+    return new Promise((res)=> {
+      let p = 0;
+      const tick = setInterval(()=> {
+        p += Math.random()*8; // random progress
+        const overall = Math.floor(((index + (p/100)) / total) * 90); // map to 0..90 overall
+        barInner.style.width = overall + '%';
+        percentText.textContent = overall + '%';
+        if(p >= 100){
+          clearInterval(tick);
+          // small delay
+          setTimeout(res, 250 + Math.random()*400);
+        }
+      }, 120);
+    });
+  }
+
+  async function mergePdfs(filesArr){
+    const { PDFDocument } = PDFLib;
+    const mergedPdf = await PDFDocument.create();
+    for(const ent of filesArr){
+      const ab = await ent.file.arrayBuffer();
+      const donor = await PDFDocument.load(ab);
+      const copied = await mergedPdf.copyPages(donor, donor.getPageIndices());
+      copied.forEach(p => mergedPdf.addPage(p));
+    }
+    const bytes = await mergedPdf.save();
+    return bytes;
+  }
+
+  // prevent leaving during merge
+  window.addEventListener('beforeunload', (e)=>{
+    if(screen3.style.display === 'block' && (percentText.textContent !== '100%')){
+      e.preventDefault(); e.returnValue = '';
+    }
+  });
+</script>
+</body>
+</html>
