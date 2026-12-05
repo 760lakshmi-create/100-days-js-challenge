@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Employee DB — Ultimate (Upgraded)</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-dark:#071026; --bg-accent: #0b1220; --card: rgba(255,255,255,0.03);
+    --accent1:#6a11cb; --accent2:#2575fc; --muted:rgba(255,255,255,0.72); --danger:#ff4d6d;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%; margin:0; font-family:'Poppins',sans-serif; background:linear-gradient(180deg,#041028 0%, #081226 60%); color:#eaf1ff;}
+  .wrap{padding:28px; display:flex; justify-content:center;}
+  .card{ width:95%; max-width:1200px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; padding:18px; box-shadow:0 24px 80px rgba(0,0,0,0.65); border:1px solid rgba(255,255,255,0.03); }
+
+  /* header */
+  .header{display:flex; align-items:center; gap:16px; margin-bottom:10px;}
+  .logo{width:56px;height:56px;border-radius:12px; background:linear-gradient(135deg,var(--accent1),var(--accent2)); display:flex;align-items:center;justify-content:center;font-weight:900; font-size:20px; color:white}
+  .title{flex:1}
+  .title h1{margin:0;font-size:20px}
+  .title p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+
+  /* top controls */
+  .topControls{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px}
+  .btn{padding:10px 14px;border-radius:999px;border:none; cursor:pointer; font-weight:700; background:linear-gradient(90deg,var(--accent1),var(--accent2)); color:white; box-shadow:0 8px 26px rgba(74,38,255,0.12)}
+  .btn.ghost{background:transparent; border:1px solid rgba(255,255,255,0.04); color:var(--muted); box-shadow:none}
+  .btn.warn{background:linear-gradient(90deg,#ff9a2a,#ff6b6b)}
+
+  /* layout: left list + right details */
+  .content{display:flex; gap:18px}
+  .left{width:340px; min-width:260px; display:flex; flex-direction:column}
+  .right{flex:1}
+
+  .panel{background:var(--card); border-radius:10px; padding:10px; border:1px solid rgba(255,255,255,0.03)}
+
+  /* search + bulk actions */
+  .searchRow{display:flex; gap:8px; align-items:center; margin-bottom:8px}
+  .searchRow input{flex:1;padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.02);color:inherit;outline:none}
+  .bulkBar{display:flex; gap:8px; align-items:center; margin:8px 0; padding:8px; border-radius:8px; background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));}
+
+  /* employee list */
+  .empList{display:flex; flex-direction:column; gap:8px; max-height:64vh; overflow:auto; padding-right:6px}
+  .empItem{display:flex; align-items:center; gap:10px; padding:10px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.02); transition:transform .12s, box-shadow .12s}
+  .empItem:hover{transform:translateY(-4px); box-shadow:0 12px 32px rgba(0,0,0,0.5)}
+  .empItem.active{background:linear-gradient(90deg, rgba(106,17,203,0.12), rgba(37,117,252,0.08)); border-color: rgba(106,17,203,0.25)}
+  .avatarSmall{width:44px;height:44px;border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; font-weight:700; color:white; font-size:14px; background:#0d1220}
+  .empMeta{min-width:0}
+  .empMeta .name{font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .empMeta .hint{font-size:12px;color:var(--muted)}
+
+  .empRight{margin-left:auto; display:flex; align-items:center; gap:8px}
+  .selectChk{width:20px;height:20px}
+  .delSmall{width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03); color:var(--danger); font-weight:800; cursor:pointer}
+
+  /* right detail view */
+  .avatarBig{width:180px;height:180px;border-radius:999px;background:linear-gradient(180deg,#ffffff09,#ffffff03); margin:10px auto; display:flex; align-items:center; justify-content:center; font-size:72px; color:#031228; border:6px solid rgba(255,255,255,0.03); overflow:hidden}
+  .detailName{font-size:20px; font-weight:800; text-align:center; margin-top:6px}
+  .detailSub{font-size:13px; color:var(--muted); text-align:center; margin-top:4px}
+  .infoGrid{display:flex; gap:12px; justify-content:center; margin-top:12px; flex-wrap:wrap}
+  .infoBox{min-width:160px; padding:10px;border-radius:8px; background:rgba(255,255,255,0.02); text-align:left; border:1px solid rgba(255,255,255,0.02)}
+  .infoBox .label{font-size:12px;color:var(--muted)}
+  .infoBox .val{font-weight:700; margin-top:6px}
+
+  /* footer small controls */
+  .rowControls{display:flex; gap:8px; justify-content:center; margin-top:12px}
+
+  /* modal */
+  .modalBack{position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:9999; background:linear-gradient(180deg, rgba(0,0,0,0.4), rgba(0,0,0,0.6)); }
+  .modal{width:100%;max-width:760px;background:linear-gradient(180deg,#071027,#0b1730);border-radius:12px;padding:18px;border:1px solid rgba(255,255,255,0.04); box-shadow:0 30px 80px rgba(0,0,0,0.8)}
+  .formGrid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .field input, .field textarea{width:100%; padding:10px;border-radius:8px;border:none;background:rgba(255,255,255,0.02); color:inherit}
+  .modalFooter{display:flex; gap:8px; justify-content:flex-end; margin-top:12px}
+
+  /* toast */
+  #toastWrap{position:fixed; right:18px; bottom:18px; z-index:99999; display:flex; flex-direction:column; gap:8px}
+
+  /* print preview (hidden) */
+  .printPreview{display:none}
+
+  /* light theme */
+  body.light{ background: linear-gradient(180deg,#f5f7fb,#eef3fb); color:#17202b}
+  body.light .card{ background:#fff; color:#17202b; border:1px solid rgba(10,20,40,0.04) }
+  body.light .panel{ background:rgba(0,0,0,0.02); color:#17202b}
+  body.light .btn.ghost{ color:#17202b }
+  @media (max-width:980px){
+    .content{flex-direction:column}
+    .left{width:100%}
+    .empList{max-height:36vh}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="application" aria-label="Employee DB Upgraded">
+      <div class="header">
+        <div class="logo">EM</div>
+        <div class="title">
+          <h1>Employee Database — Ultimate</h1>
+          <p>Improved with theme, bulk actions, profile images & print-ready export</p>
+        </div>
+
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn ghost" id="themeToggle" title="Toggle light/dark">🌗</button>
+        </div>
+      </div>
+
+      <div class="topControls">
+        <button class="btn" id="addBtn">Add Employee</button>
+        <button class="btn ghost" id="exportAllCSV">Export CSV</button>
+        <button class="btn ghost" id="bulkExportPDF">Export Printable PDF</button>
+
+        <!-- bulk image upload -->
+        <label class="btn ghost" style="display:inline-flex; align-items:center; gap:8px; cursor:pointer">
+          Bulk Assign Images
+          <input type="file" id="bulkImages" accept="image/*" multiple style="display:none">
+        </label>
+
+        <div style="flex:1"></div>
+        <div class="small" style="color:var(--muted); font-size:13px">Tip: Ctrl+N to add, Ctrl+K to focus search</div>
+      </div>
+
+      <div class="content">
+        <!-- LEFT -->
+        <div class="left">
+          <div class="panel">
+            <div class="searchRow">
+              <input id="search" placeholder="Search name, email or category... (Ctrl+K)" />
+              <select id="sort" style="padding:10px; border-radius:10px; border:none; background:rgba(255,255,255,0.02); color:inherit">
+                <option value="name-asc">Name ↑</option>
+                <option value="name-desc">Name ↓</option>
+                <option value="age-desc">Age ↓</option>
+                <option value="age-asc">Age ↑</option>
+              </select>
+            </div>
+
+            <div class="bulkBar">
+              <input type="checkbox" id="selectAll" title="Select all" />
+              <div style="flex:1; color:var(--muted)">Select employees for bulk actions</div>
+              <button class="btn ghost" id="bulkDelete">Delete Selected</button>
+              <button class="btn ghost" id="bulkCSV">Export Selected CSV</button>
+            </div>
+
+            <div style="font-size:13px; color:var(--muted); margin-bottom:6px">Employee List</div>
+            <div class="empList panel" id="empList" tabindex="0" aria-live="polite"></div>
+
+            <div style="display:flex; justify-content:space-between; margin-top:8px; color:var(--muted); font-size:13px">
+              <div id="countText">0 employees</div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn ghost" id="resetSample">Reset Sample</button>
+                <button class="btn ghost" id="clearAll">Clear All</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="right panel">
+          <div style="text-align:center">
+            <div class="avatarBig" id="avatarBig">👤</div>
+            <div class="detailName" id="detailName">Select an employee</div>
+            <div class="detailSub" id="detailSub">—</div>
+          </div>
+
+          <div class="infoGrid" id="infoGrid">
+            <div class="infoBox">
+              <div class="label">Address</div>
+              <div class="val" id="detailAddress">—</div>
+            </div>
+            <div class="infoBox">
+              <div class="label">Email</div>
+              <div class="val" id="detailEmail">—</div>
+            </div>
+            <div class="infoBox">
+              <div class="label">Mobile</div>
+              <div class="val" id="detailPhone">—</div>
+            </div>
+            <div class="infoBox">
+              <div class="label">DOB</div>
+              <div class="val" id="detailDOB">—</div>
+            </div>
+          </div>
+
+          <div class="rowControls">
+            <button class="btn ghost" id="editBtn" style="display:none">Edit</button>
+            <button class="btn ghost" id="deleteBtn" style="display:none">Delete</button>
+            <button class="btn ghost" id="copyBtn">Copy Details</button>
+            <button class="btn" id="printSingle">Print Profile</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- modal -->
+  <div class="modalBack" id="modalBack" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3 id="modalTitle">Add Employee</h3>
+      <div class="formGrid">
+        <div class="field">
+          <label class="small">Full name</label>
+          <input id="f_name" placeholder="Thomas Leannon">
+        </div>
+        <div class="field">
+          <label class="small">Category / Role</label>
+          <input id="f_cat" placeholder="Manager">
+        </div>
+        <div class="field">
+          <label class="small">Email</label>
+          <input id="f_email" type="email" placeholder="email@example.com">
+        </div>
+        <div class="field">
+          <label class="small">Mobile</label>
+          <input id="f_phone" placeholder="Mobile number">
+        </div>
+        <div class="field">
+          <label class="small">DOB</label>
+          <input id="f_dob" type="date">
+        </div>
+        <div class="field">
+          <label class="small">Avatar image</label>
+          <input id="f_avatar" type="file" accept="image/*">
+        </div>
+        <div class="field full">
+          <label class="small">Address</label>
+          <textarea id="f_address" rows="3" placeholder="Address details"></textarea>
+        </div>
+      </div>
+      <div class="modalFooter">
+        <button class="btn ghost" id="cancelModal">Cancel</button>
+        <button class="btn" id="saveModal">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- toast area -->
+  <div id="toastWrap"></div>
+
+<script>
+/* ---------------- Data & persistence ---------------- */
+const STORAGE_KEY = 'empdb_upgraded_v2';
+let employees = [];
+const sampleData = [
+  {name:'Thomas Leannon', email:'Thomas.Leannon@dummyapis.com', phone:'4121091095', dob:'1979-08-26', address:'Address1', avatar:'', category:'Manager'},
+  {name:'Faye Sauer', email:'faye.sauer@example.com', phone:'9876543210', dob:'1985-04-17', address:'123 Street, City', avatar:'', category:'Designer'},
+  {name:'Deven Halvorson', email:'deven.h@example.com', phone:'9123456780', dob:'1990-12-02', address:'Lane 5, Somecity', avatar:'', category:'Developer'},
+  {name:'Melisa Schuppe', email:'melisa.s@example.com', phone:'9988776655', dob:'1992-03-12', address:'Block A', avatar:'', category:'HR'},
+  {name:'Dell Kris', email:'dell.kris@example.com', phone:'7012345678', dob:'1988-09-01', address:'Area 51', avatar:'', category:'Support'}
+];
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) employees = JSON.parse(raw);
+    else { employees = sampleData.slice(); save(); }
+  } catch(e) { employees = sampleData.slice(); save(); }
+}
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(employees)); }
+
+load();
+
+/* ---------------- DOM refs ---------------- */
+const empListEl = document.getElementById('empList');
+const searchEl = document.getElementById('search');
+const sortEl = document.getElementById('sort');
+const countText = document.getElementById('countText');
+const addBtn = document.getElementById('addBtn');
+const modalBack = document.getElementById('modalBack');
+const modalTitle = document.getElementById('modalTitle');
+const f_name = document.getElementById('f_name');
+const f_cat = document.getElementById('f_cat');
+const f_email = document.getElementById('f_email');
+const f_phone = document.getElementById('f_phone');
+const f_dob = document.getElementById('f_dob');
+const f_avatar = document.getElementById('f_avatar');
+const f_address = document.getElementById('f_address');
+const saveModal = document.getElementById('saveModal');
+const cancelModal = document.getElementById('cancelModal');
+const avatarBig = document.getElementById('avatarBig');
+const detailName = document.getElementById('detailName');
+const detailSub = document.getElementById('detailSub');
+const detailAddress = document.getElementById('detailAddress');
+const detailEmail = document.getElementById('detailEmail');
+const detailPhone = document.getElementById('detailPhone');
+const detailDOB = document.getElementById('detailDOB');
+const editBtn = document.getElementById('editBtn');
+const deleteBtn = document.getElementById('deleteBtn');
+const exportAllCSV = document.getElementById('exportAllCSV');
+const bulkImagesInput = document.getElementById('bulkImages');
+const bulkDeleteBtn = document.getElementById('bulkDelete');
+const bulkCSVBtn = document.getElementById('bulkCSV');
+const selectAllChk = document.getElementById('selectAll');
+const bulkExportPDF = document.getElementById('bulkExportPDF');
+const themeToggle = document.getElementById('themeToggle');
+const exportBtn = document.getElementById('exportBtn'); // (unused fallback)
+const importFile = document.getElementById('importFile');
+const resetSample = document.getElementById('resetSample');
+const clearAll = document.getElementById('clearAll');
+
+/* ---------------- state ---------------- */
+let selectedIndex = null;
+let editingIndex = null;
+let selectedSet = new Set();
+let lastDeleted = null;
+
+/* ---------------- utilities ---------------- */
+function calcAge(dobStr){
+  if(!dobStr) return '';
+  const dob = new Date(dobStr);
+  const diff = Date.now() - dob.getTime();
+  return Math.floor(diff / (1000*60*60*24*365.25));
+}
+function initials(name){
+  if(!name) return '👤';
+  return name.split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase();
+}
+function showToast(msg, actionText, actionFn, ms=3000){
+  const wrap = document.getElementById('toastWrap');
+  const t = document.createElement('div'); t.className='toast'; t.style.marginBottom='8px';
+  t.innerHTML = `<div>${msg}</div>`;
+  if(actionText){
+    const btn = document.createElement('button'); btn.textContent = actionText;
+    btn.onclick = ()=> { actionFn && actionFn(); t.remove(); };
+    t.appendChild(btn);
+  }
+  wrap.appendChild(t);
+  setTimeout(()=>{ try{ t.remove(); }catch(e){} }, ms);
+}
+
+/* ---------------- render list ---------------- */
+function renderList(){
+  const q = searchEl.value.trim().toLowerCase();
+  let list = employees.map((e,i)=> ({...e, _i:i}));
+  if(q) list = list.filter(it => (it.name + ' ' + it.email + ' ' + (it.category||'')).toLowerCase().includes(q));
+  const sortVal = sortEl.value;
+  if(sortVal === 'name-asc') list.sort((a,b)=> a.name.localeCompare(b.name));
+  if(sortVal === 'name-desc') list.sort((a,b)=> b.name.localeCompare(a.name));
+  if(sortVal === 'age-asc') list.sort((a,b)=> calcAge(a.dob) - calcAge(b.dob));
+  if(sortVal === 'age-desc') list.sort((a,b)=> calcAge(b.dob) - calcAge(a.dob));
+
+  empListEl.innerHTML = '';
+  list.forEach(emp => {
+    const el = document.createElement('div');
+    el.className = 'empItem' + (selectedIndex===emp._i ? ' active' : '');
+    el.innerHTML = `
+      <input class="selectChk" type="checkbox" data-index="${emp._i}" ${selectedSet.has(emp._i) ? 'checked' : ''} />
+      <div class="avatarSmall">${emp.avatar ? `<img src="${emp.avatar}" style="width:100%;height:100%;object-fit:cover">` : initials(emp.name)}</div>
+      <div class="empMeta">
+        <div class="name">${emp.name}</div>
+        <div class="hint">${emp.category || '—'} • ${calcAge(emp.dob)? calcAge(emp.dob)+' yrs' : '—'}</div>
+      </div>
+      <div class="empRight">
+        <div class="delSmall" data-index="${emp._i}" title="Delete">✖</div>
+      </div>
+    `;
+    // click handlers
+    el.addEventListener('click', (e)=>{
+      // clicking checkbox handled separately
+      if(e.target.tagName === 'INPUT' || e.target.closest('.delSmall')) return;
+      selectedIndex = emp._i;
+      renderList();
+      showDetails(emp._i);
+    });
+    // checkbox
+    el.querySelector('.selectChk').addEventListener('change', (e)=>{
+      const idx = parseInt(e.target.dataset.index,10);
+      if(e.target.checked) selectedSet.add(idx); else selectedSet.delete(idx);
+      selectAllChk.checked = employees.length && selectedSet.size === employees.length;
+    });
+    // delete small
+    el.querySelector('.delSmall').addEventListener('click', (ev)=>{
+      ev.stopPropagation();
+      confirmDelete(emp._i);
+    });
+    empListEl.appendChild(el);
+  });
+  countText.textContent = `${list.length} employees`;
+  // update selectAll state
+  selectAllChk.checked = employees.length && selectedSet.size === employees.length;
+}
+
+/* ---------------- show details ---------------- */
+function showDetails(index){
+  if(index==null || employees[index]==null){
+    avatarBig.innerHTML = '👤'; detailName.textContent='Select an employee'; detailSub.textContent = '—'; detailAddress.textContent='—'; detailEmail.textContent='—'; detailPhone.textContent='—'; detailDOB.textContent='—';
+    editBtn.style.display='none'; deleteBtn.style.display='none';
+    return;
+  }
+  const e = employees[index];
+  avatarBig.innerHTML = e.avatar ? `<img src="${e.avatar}" style="width:100%;height:100%;object-fit:cover">` : initials(e.name);
+  detailName.textContent = `${e.name} ${calcAge(e.dob)? '('+calcAge(e.dob)+')' : ''}`;
+  detailSub.textContent = e.category || '—';
+  detailAddress.textContent = e.address || '—';
+  detailEmail.textContent = e.email || '—';
+  detailPhone.textContent = e.phone || '—';
+  detailDOB.textContent = e.dob || '—';
+  editBtn.style.display='inline-flex'; deleteBtn.style.display='inline-flex';
+  editBtn.onclick = ()=> openEdit(index);
+  deleteBtn.onclick = ()=> confirmDelete(index);
+}
+
+/* ---------------- add/edit modal ---------------- */
+function openAdd(){
+  editingIndex = null;
+  modalTitle.textContent = 'Add Employee';
+  f_name.value=''; f_cat.value=''; f_email.value=''; f_phone.value=''; f_dob.value=''; f_avatar.value=''; f_address.value='';
+  modalBack.style.display='flex'; modalBack.setAttribute('aria-hidden','false');
+  f_name.focus();
+}
+function openEdit(idx){
+  editingIndex = idx;
+  const e = employees[idx];
+  modalTitle.textContent = 'Edit Employee';
+  f_name.value = e.name || ''; f_cat.value = e.category || ''; f_email.value = e.email || ''; f_phone.value = e.phone || '';
+  f_dob.value = e.dob || ''; f_address.value = e.address || '';
+  // avatar left as file upload if user chooses to replace
+  modalBack.style.display='flex'; modalBack.setAttribute('aria-hidden','false');
+}
+
+function closeModal(){ modalBack.style.display='none'; modalBack.setAttribute('aria-hidden','true'); }
+
+f_avatar.addEventListener('change', async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const dataUrl = await readAndResizeImage(file, 600); // resize for storage
+  // show tiny preview (not necessary)
+  // store in a temp variable
+  f_avatar.dataset.dataurl = dataUrl;
+});
+
+saveModal.addEventListener('click', ()=>{
+  const name = f_name.value.trim();
+  const cat = f_cat.value.trim();
+  const email = f_email.value.trim();
+  const phone = f_phone.value.trim();
+  const dob = f_dob.value;
+  const address = f_address.value.trim();
+  const avatarData = f_avatar.dataset && f_avatar.dataset.dataurl ? f_avatar.dataset.dataurl : '';
+
+  if(!name || !email){ showToast('Please fill name and email'); return; }
+  const obj = { name, category:cat, email, phone, dob, address, avatar: avatarData || '' };
+  if(editingIndex!=null && editingIndex!=undefined){
+    employees[editingIndex] = obj;
+    showToast('Employee updated');
+  } else {
+    employees.push(obj);
+    showToast('Employee added');
+  }
+  // cleanup avatar dataset
+  if(f_avatar.dataset) delete f_avatar.dataset.dataurl;
+  save(); closeModal(); renderList(); showDetails(employees.length-1);
+});
+cancelModal.addEventListener('click', ()=> { closeModal(); });
+
+/* ---------------- delete with undo ---------------- */
+function confirmDelete(idx){
+  if(!confirm(`Delete ${employees[idx].name}?`)) return;
+  const removed = employees.splice(idx,1)[0];
+  lastDeleted = {item:removed, index:idx};
+  save(); selectedIndex = null; renderList(); showDetails(null);
+  showToast(`${removed.name} deleted`, 'Undo', ()=> {
+    if(lastDeleted){ employees.splice(lastDeleted.index,0,lastDeleted.item); save(); renderList(); showDetails(lastDeleted.index); lastDeleted=null; showToast('Restore done'); }
+  }, 6000);
+}
+
+/* ---------------- bulk actions ---------------- */
+selectAllChk.addEventListener('change', (e)=>{
+  selectedSet = new Set();
+  if(e.target.checked) employees.forEach((_,i)=> selectedSet.add(i));
+  renderList();
+});
+
+bulkDeleteBtn.addEventListener('click', ()=>{
+  if(selectedSet.size===0){ showToast('Select at least one employee'); return; }
+  if(!confirm(`Delete ${selectedSet.size} selected employees?`)) return;
+  // remove by index (higher to lower)
+  const idxs = Array.from(selectedSet).sort((a,b)=>b-a);
+  const removed = [];
+  idxs.forEach(i=> { removed.push({index:i, item:employees[i]}); employees.splice(i,1); });
+  lastDeleted = {items:removed};
+  selectedSet.clear();
+  save(); renderList(); showDetails(null);
+  showToast(`${removed.length} deleted`, 'Undo', ()=> {
+    if(lastDeleted){
+      // restore in original positions
+      lastDeleted.items.sort((a,b)=>a.index-b.index).forEach(it => employees.splice(it.index,0,it.item));
+      save(); renderList(); lastDeleted = null; showToast('Restore done');
+    }
+  }, 7000);
+});
+
+bulkCSVBtn.addEventListener('click', ()=>{
+  if(selectedSet.size===0){ showToast('Select items to export'); return; }
+  const list = Array.from(selectedSet).map(i => employees[i]);
+  downloadCSV(list, 'employees_selected.csv');
+});
+
+document.getElementById('exportAllCSV').addEventListener('click', ()=> downloadCSV(employees, 'employees_all.csv'));
+
+/* assign multiple images to selected employees sequentially */
+bulkImagesInput.addEventListener('change', async (e)=>{
+  const files = Array.from(e.target.files || []);
+  if(files.length===0){ showToast('No images chosen'); return; }
+  if(selectedSet.size===0){ showToast('Select employees first'); return; }
+  const idxArr = Array.from(selectedSet);
+  for(let i=0;i<idxArr.length && i<files.length;i++){
+    const file = files[i];
+    const dataUrl = await readAndResizeImage(file, 600);
+    employees[idxArr[i]].avatar = dataUrl;
+  }
+  save(); renderList(); showToast('Assigned images to selected employees');
+  // clear input
+  e.target.value = '';
+});
+
+/* ---------------- export printable PDF-style ---------------- */
+bulkExportPDF.addEventListener('click', ()=> {
+  const sel = selectedSet.size ? Array.from(selectedSet) : employees.map((_,i)=>i);
+  if(!sel.length){ showToast('No employees to export'); return; }
+  const pages = sel.map(i => employees[i]);
+  openPrintPreview(pages);
+});
+
+document.getElementById('printSingle').addEventListener('click', ()=>{
+  if(selectedIndex==null) { showToast('Select an employee'); return; }
+  openPrintPreview([employees[selectedIndex]]);
+});
+
+/* ---------------- helper: open print preview window ---------------- */
+function openPrintPreview(pages){
+  // create new window and build HTML with school-project style
+  const win = window.open('', '_blank', 'width=900,height=700');
+  if(!win) { showToast('Popup blocked. Allow popups to print.'); return; }
+  const css = `
+    @page{margin:20mm}
+    body{font-family:'Poppins',sans-serif;margin:0;background:#111;color:#111}
+    .page{width:210mm; min-height:287mm; margin:10mm auto; background:white; padding:28mm; box-sizing:border-box; border:8px solid #efefef}
+    .title{font-size:28px;font-weight:900;margin-bottom:16px}
+    .paperRow{display:flex; gap:24px}
+    .leftCol{width:38%; border-right:1px solid #eee; padding-right:12px}
+    .rightCol{flex:1;padding-left:12px; display:flex; flex-direction:column; align-items:center}
+    .avatar{width:220px;height:220px;border-radius:120px;background:#f3f3f3; display:flex; align-items:center; justify-content:center; font-size:96px; overflow:hidden}
+    .name{font-weight:900;margin-top:10px; font-size:20px}
+    .meta{margin-top:8px;color:#333}
+    .info{margin-top:18px; width:100%}
+    .info p{margin:6px 0; font-size:14px; color:#333}
+    hr{border:none;border-top:1px solid #eee;margin:12px 0}
+    @media print{ .no-print{display:none} }
+  `;
+  let bodyHtml = `<html><head><title>Print Preview</title><style>${css}</style></head><body>`;
+  pages.forEach((p, idx) => {
+    const avatarHtml = p.avatar ? `<img src="${p.avatar}" style="width:100%;height:100%;object-fit:cover">` : `<div style="font-size:64px">${initials(p.name)}</div>`;
+    bodyHtml += `
+      <div class="page">
+        <div class="title">Employee — Project Preview</div>
+        <div class="paperRow">
+          <div class="leftCol">
+            <h3 style="margin:0">${p.name}</h3>
+            <p style="color:#444;margin-top:6px">${p.category || ''}</p>
+            <hr>
+            <div class="info">
+              <p><strong>Address:</strong> ${(p.address||'—')}</p>
+              <p><strong>Email:</strong> ${p.email||'—'}</p>
+              <p><strong>Mobile:</strong> ${p.phone||'—'}</p>
+              <p><strong>DOB:</strong> ${p.dob||'—'}</p>
+            </div>
+          </div>
+          <div class="rightCol">
+            <div class="avatar">${avatarHtml}</div>
+            <div class="name">${p.name} ${calcAge(p.dob)? '('+calcAge(p.dob)+')' : ''}</div>
+            <div class="meta">${p.address||''}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  bodyHtml += `<div style="text-align:center;margin:12px" class="no-print"><button onclick="window.print()" style="padding:12px 18px;border-radius:8px;background:#111;color:#fff;border:none;cursor:pointer">Print / Save as PDF</button></div>`;
+  bodyHtml += `</body></html>`;
+  win.document.write(bodyHtml);
+  win.document.close();
+  setTimeout(()=> win.focus(), 200);
+}
+
+/* ---------------- CSV export helper ---------------- */
+function downloadCSV(list, filename='export.csv'){
+  const rows = [['name','category','email','phone','dob','address']];
+  list.forEach(e => rows.push([e.name||'', e.category||'', e.email||'', e.phone||'', e.dob||'', e.address||'']));
+  const csv = rows.map(r => r.map(c => `"${String(c).replaceAll('"','""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  showToast('CSV exported');
+}
+
+/* ---------------- utility: read+resize image to dataURL ---------------- */
+function readAndResizeImage(file, maxSize=600){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if(w > h){
+          if(w > maxSize){ h = Math.round(h * (maxSize / w)); w = maxSize; }
+        } else {
+          if(h > maxSize){ w = Math.round(w * (maxSize / h)); h = maxSize; }
+        }
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img,0,0,w,h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        resolve(dataUrl);
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ---------------- copy details ---------------- */
+document.getElementById('copyBtn').addEventListener('click', ()=>{
+  if(selectedIndex==null){ showToast('Select an employee'); return; }
+  const e = employees[selectedIndex];
+  const txt = `Name: ${e.name}\nAge: ${calcAge(e.dob)}\nCategory: ${e.category}\nEmail: ${e.email}\nPhone: ${e.phone}\nDOB: ${e.dob}\nAddress: ${e.address}`;
+  navigator.clipboard.writeText(txt).then(()=> showToast('Copied to clipboard'));
+});
+
+/* ---------------- reset / clear / sample ---------------- */
+resetSample.addEventListener('click', ()=> { if(confirm('Reset to sample data?')){ employees = sampleData.slice(); save(); selectedIndex=null; selectedSet.clear(); renderList(); showDetails(null); showToast('Reset done'); } });
+clearAll.addEventListener('click', ()=> { if(confirm('Clear all employees?')){ employees = []; save(); selectedIndex=null; selectedSet.clear(); renderList(); showDetails(null); showToast('Cleared all'); } });
+
+/* ---------------- theme toggle ---------------- */
+(function initTheme(){
+  const t = localStorage.getItem('emp_theme') || 'dark';
+  if(t==='light') document.body.classList.add('light');
+})();
+themeToggle.addEventListener('click', ()=>{
+  document.body.classList.toggle('light');
+  localStorage.setItem('emp_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+});
+
+/* ---------------- keyboard shortcuts ---------------- */
+document.addEventListener('keydown', (e)=>{
+  if(e.ctrlKey && e.key.toLowerCase()==='n'){ e.preventDefault(); openAdd(); }
+  if(e.ctrlKey && e.key.toLowerCase()==='k'){ e.preventDefault(); searchEl.focus(); searchEl.select(); }
+  if(e.key==='Escape'){ if(modalBack.style.display==='flex') closeModal(); }
+});
+
+/* ---------------- initial render and events ---------------- */
+addBtn.addEventListener('click', openAdd);
+searchEl.addEventListener('input', ()=> renderList());
+sortEl.addEventListener('change', ()=> renderList());
+
+document.getElementById('bulkImages').addEventListener('click', (e)=> {
+  // no-op; handled on change
+});
+document.getElementById('bulkImages').addEventListener('change', (e) => {
+  // handled earlier via bulkImagesInput reference
+});
+
+renderList();
+if(employees.length) { selectedIndex = 0; renderList(); showDetails(0); }
+
+/* ---------------- helper for older browsers ---------------- */
+if(!String.prototype.replaceAll) String.prototype.replaceAll = function(a,b){ return this.split(a).join(b); };
+
+</script>
+</body>
+</html>
