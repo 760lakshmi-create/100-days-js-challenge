@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Scheduler — Realistic Calendar</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Poppins', sans-serif
+    }
+
+    body {
+      background: linear-gradient(180deg, #f5f7fa, #c3cfe2);
+      min-height: 100vh;
+      color: #222;
+      transition: background 0.4s
+    }
+
+    header {
+      max-width: 1000px;
+      margin: 20px auto 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px
+    }
+
+    h1 {
+      font-size: 1.7rem;
+      color: #273c75;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15)
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    .btn {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all .25s ease
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15)
+    }
+
+    .btn.primary {
+      background: linear-gradient(90deg, #6dd5fa, #2980b9);
+      color: white
+    }
+
+    .btn.warn {
+      background: linear-gradient(90deg, #f8a5c2, #e66767);
+      color: white
+    }
+
+    .btn {
+      background: white;
+      color: #273c75;
+      border: 1px solid #ddd
+    }
+
+    .input {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc
+    }
+
+    .summary {
+      max-width: 1000px;
+      margin: 10px auto 25px;
+      display: flex;
+      gap: 12px;
+      padding: 0 20px
+    }
+
+    .stat {
+      flex: 1;
+      min-width: 120px;
+      background: white;
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08)
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.2rem;
+      color: #1e272e;
+      margin-bottom: 4px
+    }
+
+    .calendar {
+      max-width: 1000px;
+      margin: 0 auto;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow:
+        inset -8px -8px 20px rgba(255, 182, 193, 0.25),
+        0 20px 50px rgba(15, 23, 42, 0.08);
+      overflow: hidden
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      background: linear-gradient(90deg, #74ebd5, #acb6e5);
+      color: #001f3f;
+      font-weight: 700
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 1px;
+      background: #ddd
+    }
+
+    .day {
+      background: white;
+      min-height: 120px;
+      padding: 8px;
+      position: relative;
+      cursor: pointer;
+      transition: all .2s ease
+    }
+
+    .day:hover {
+      transform: translateY(-3px);
+      background: linear-gradient(180deg, #fdfbfb, #ebedee)
+    }
+
+    .date-number {
+      position: absolute;
+      right: 10px;
+      top: 8px;
+      font-weight: 700;
+      color: #273c75
+    }
+
+    .today .date-number {
+      background: #273c75;
+      color: white;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .event {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-weight: 600;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      transition: all .2s ease
+    }
+
+    .event:hover {
+      transform: scale(1.03)
+    }
+
+    .prio-high {
+      width: 8px;
+      height: 8px;
+      background: #ff4d4d;
+      border-radius: 2px
+    }
+
+    .prio-med {
+      width: 8px;
+      height: 8px;
+      background: #ffa502;
+      border-radius: 2px
+    }
+
+    .prio-low {
+      width: 8px;
+      height: 8px;
+      background: #2ed573;
+      border-radius: 2px
+    }
+
+    /* category colors */
+    .cat-Work {
+      background: linear-gradient(90deg, #74b9ff, #0984e3)
+    }
+
+    .cat-Personal {
+      background: linear-gradient(90deg, #fab1a0, #e17055)
+    }
+
+    .cat-Meeting {
+      background: linear-gradient(90deg, #ffeaa7, #fdcb6e);
+      color: #333
+    }
+
+    .cat-Study {
+      background: linear-gradient(90deg, #81ecec, #00cec9);
+      color: #004d40
+    }
+
+    /* modal */
+    .modal-back {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 80
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: white;
+      padding: 20px;
+      border-radius: 14px;
+      box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+      animation: zoomIn .3s ease
+    }
+
+    @keyframes zoomIn {
+      from {
+        transform: scale(0.8);
+        opacity: 0
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: #555;
+      margin: 8px 0 6px
+    }
+
+    input[type=text],
+    input[type=time],
+    input[type=date],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 12px
+    }
+
+    /* 🎙 voice section */
+    .voice-section {
+      margin-top: 10px;
+      background: #f8f9fb;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #e0e0e0;
+    }
+
+    .voice-section button {
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #6dd5fa, #2980b9);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .voice-section button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .audio-player {
+      margin-top: 8px;
+      width: 100%;
+    }
+
+    ::-webkit-scrollbar {
+      height: 8px;
+      width: 8px
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #bbb;
+      border-radius: 6px
+    }
+
+    @media(max-width:900px) {
+
+      header,
+      .summary {
+        padding: 0 12px
+      }
+
+      .calendar {
+        margin: 0 12px
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Header -->
+  <header>
+    <h1>Interactive Scheduler — Realistic Calendar</h1>
+    <div class="controls">
+      <input id="searchInput" class="input" placeholder="Search event...">
+      <button id="todayBtn" class="btn">Today</button>
+      <button id="exportBtn" class="btn">Export</button>
+      <button id="importBtn" class="btn">Import</button>
+      <button id="clearBtn" class="btn warn">Clear</button>
+      <button id="toggleTheme" class="btn primary">🌞</button>
+    </div>
+  </header>
+
+  <!-- Summary -->
+  <div class="summary">
+    <div class="stat"><strong id="totalThisMonth">0</strong> This Month</div>
+    <div class="stat"><strong id="todayCount">0</strong> Today</div>
+    <div class="stat"><strong id="catBreakdown">—</strong> Categories</div>
+  </div>
+
+  <!-- Calendar -->
+  <div class="calendar">
+    <div class="calendar-header">
+      <button id="prevMonth" class="btn">◀</button>
+      <h2 id="monthYear">Loading...</h2>
+      <button id="nextMonth" class="btn">▶</button>
+    </div>
+    <div class="days-grid" id="daysGrid"></div>
+  </div>
+
+  <!-- Event Modal -->
+  <div class="modal-back" id="modalBack">
+    <div class="modal">
+      <h3 id="modalTitle">New Event</h3>
+      <form id="eventForm">
+        <label>Title</label><input type="text" id="evtTitle" required>
+        <label>Date</label><input type="date" id="evtDate" required>
+        <label>Start Time</label><input type="time" id="evtStart">
+        <label>End Time</label><input type="time" id="evtEnd">
+        <label>Category</label>
+        <select id="evtCategory">
+          <option>Work</option>
+          <option>Personal</option>
+          <option>Meeting</option>
+          <option>Study</option>
+        </select>
+        <label>Priority</label>
+        <select id="evtPriority">
+          <option value="high">High</option>
+          <option value="med" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <label>Reminder (minutes before)</label>
+        <select id="evtRemind">
+          <option value="none">None</option>
+          <option value="5">5</option>
+          <option value="15">15</option>
+          <option value="30">30</option>
+          <option value="60">60</option>
+        </select>
+
+        <!-- 🎙 Voice Recording Section -->
+        <div class="voice-section">
+          <label>🎤 Voice Note</label>
+          <div>
+            <button type="button" id="startRecBtn">Start Recording</button>
+            <button type="button" id="stopRecBtn" style="display:none;background:#e66767">Stop</button>
+          </div>
+          <audio id="voicePlayback" class="audio-player" controls style="display:none"></audio>
+        </div>
+
+        <label>Notes</label><textarea id="evtNotes"></textarea>
+        <div class="modal-actions">
+          <button type="button" id="deleteEventBtn" class="btn warn" style="display:none">Delete</button>
+          <button type="button" id="cancelBtn" class="btn">Cancel</button>
+          <button type="submit" id="saveBtn" class="btn primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const LS_KEY = 'interactive_scheduler_events_v1';
+    let events = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+    const daysGrid = document.getElementById('daysGrid'), monthYear = document.getElementById('monthYear');
+    const prevMonthBtn = document.getElementById('prevMonth'), nextMonthBtn = document.getElementById('nextMonth'), todayBtn = document.getElementById('todayBtn');
+    const searchInput = document.getElementById('searchInput'), exportBtn = document.getElementById('exportBtn'), importBtn = document.getElementById('importBtn'), clearBtn = document.getElementById('clearBtn');
+    const totalThisMonthEl = document.getElementById('totalThisMonth'), todayCountEl = document.getElementById('todayCount'), catBreakdownEl = document.getElementById('catBreakdown');
+    const modalBack = document.getElementById('modalBack'), eventForm = document.getElementById('eventForm');
+    const evtTitle = document.getElementById('evtTitle'), evtDate = document.getElementById('evtDate'), evtStart = document.getElementById('evtStart'), evtEnd = document.getElementById('evtEnd'),
+      evtCategory = document.getElementById('evtCategory'), evtPriority = document.getElementById('evtPriority'), evtRemind = document.getElementById('evtRemind'), evtNotes = document.getElementById('evtNotes'),
+      deleteEventBtn = document.getElementById('deleteEventBtn'), cancelBtn = document.getElementById('cancelBtn');
+
+    // 🎙 Voice recording feature
+    let mediaRecorder, audioChunks = [], recordedAudioURL = null;
+    const startRecBtn = document.getElementById('startRecBtn');
+    const stopRecBtn = document.getElementById('stopRecBtn');
+    const voicePlayback = document.getElementById('voicePlayback');
+
+    startRecBtn.onclick = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(audioChunks, { type: 'audio/webm' });
+          recordedAudioURL = URL.createObjectURL(blob);
+          voicePlayback.src = recordedAudioURL;
+          voicePlayback.style.display = 'block';
+        };
+        mediaRecorder.start();
+        startRecBtn.style.display = 'none';
+        stopRecBtn.style.display = 'inline-block';
+      } catch (err) {
+        alert("Microphone access denied or unavailable.");
+      }
+    };
+
+    stopRecBtn.onclick = () => {
+      mediaRecorder.stop();
+      startRecBtn.style.display = 'inline-block';
+      stopRecBtn.style.display = 'none';
+    };
+
+    let currentDate = new Date(), selectedEventId = null;
+    function pad(n) { return String(n).padStart(2, '0') } function todayYMD() { let t = new Date(); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}` }
+    function saveStore() { localStorage.setItem(LS_KEY, JSON.stringify(events)); renderCalendar(); }
+    function categoryColor(cat) { switch (cat) { case 'Work': return 'cat-Work'; case 'Personal': return 'cat-Personal'; case 'Meeting': return 'cat-Meeting'; case 'Study': return 'cat-Study'; default: return 'cat-Work' } }
+    function passesSearch(ev) { const q = (searchInput.value || '').trim().toLowerCase(); if (!q) return !0; return ev.title.toLowerCase().includes(q) || ev.desc?.toLowerCase().includes(q) || ev.category?.toLowerCase().includes(q) }
+    function renderCalendar() {
+      daysGrid.innerHTML = '';
+      const y = currentDate.getFullYear(), m = currentDate.getMonth();
+      monthYear.textContent = currentDate.toLocaleString(undefined, { month: 'long', year: 'numeric' });
+      const firstDay = new Date(y, m, 1).getDay(), lastDate = new Date(y, m + 1, 0).getDate();
+      for (let i = 0; i < firstDay; i++) { const d = document.createElement('div'); d.className = 'day'; daysGrid.appendChild(d); }
+      for (let d = 1; d <= lastDate; d++) {
+        const dateStr = `${y}-${pad(m + 1)}-${pad(d)}`;
+        const cell = document.createElement('div'); cell.className = 'day';
+        if (dateStr === todayYMD()) cell.classList.add('today');
+        cell.innerHTML = `<div class="date-number">${d}</div>`;
+        const dayEvents = events.filter(e => e.date === dateStr && passesSearch(e));
+        dayEvents.forEach(e => {
+          const el = document.createElement('div'); el.className = `event ${categoryColor(e.category)}`;
+          el.dataset.id = e.id; el.innerHTML = `<div class="prio-${e.priority}"></div><div>${e.title}</div>`;
+          el.onclick = evd => { evd.stopPropagation(); openEdit(el.dataset.id) };
+          cell.appendChild(el);
+        });
+        cell.ondblclick = () => openNew(dateStr);
+        daysGrid.appendChild(cell);
+      }
+      updateSummary();
+    }
+    function openNew(dateStr) { selectedEventId = null; eventForm.reset(); evtDate.value = dateStr || todayYMD(); voicePlayback.style.display = 'none'; recordedAudioURL = null; deleteEventBtn.style.display = 'none'; modalBack.style.display = 'grid'; }
+    function openEdit(id) {
+      const ev = events.find(e => e.id === id); if (!ev) return; selectedEventId = id;
+      evtTitle.value = ev.title; evtDate.value = ev.date; evtStart.value = ev.start || ''; evtEnd.value = ev.end || ''; evtCategory.value = ev.category; evtPriority.value = ev.priority; evtRemind.value = ev.remind || 'none'; evtNotes.value = ev.desc || '';
+      if (ev.voice) { voicePlayback.src = ev.voice; voicePlayback.style.display = 'block'; recordedAudioURL = ev.voice; } else { voicePlayback.style.display = 'none'; recordedAudioURL = null; }
+      deleteEventBtn.style.display = 'inline-block'; modalBack.style.display = 'grid';
+    }
+    cancelBtn.onclick = () => modalBack.style.display = 'none';
+    eventForm.onsubmit = e => {
+      e.preventDefault();
+      const obj = { id: selectedEventId || 'ev_' + Math.random().toString(36).slice(2, 9), title: evtTitle.value, date: evtDate.value, start: evtStart.value, end: evtEnd.value, category: evtCategory.value, priority: evtPriority.value, remind: evtRemind.value, desc: evtNotes.value, voice: recordedAudioURL || null };
+      if (selectedEventId) { events = events.map(ev => ev.id === selectedEventId ? obj : ev); } else events.push(obj);
+      modalBack.style.display = 'none'; saveStore();
+    };
+    deleteEventBtn.onclick = () => { if (!confirm('Delete this event?')) return; events = events.filter(e => e.id !== selectedEventId); modalBack.style.display = 'none'; saveStore(); };
+    prevMonthBtn.onclick = () => { currentDate.setMonth(currentDate.getMonth() - 1); renderCalendar(); };
+    nextMonthBtn.onclick = () => { currentDate.setMonth(currentDate.getMonth() + 1); renderCalendar(); };
+    todayBtn.onclick = () => { currentDate = new Date(); renderCalendar(); };
+    searchInput.oninput = () => renderCalendar();
+    function updateSummary() {
+      const y = currentDate.getFullYear(), m = currentDate.getMonth() + 1;
+      totalThisMonthEl.textContent = events.filter(e => Number(e.date.split('-')[1]) === m && Number(e.date.split('-')[0]) === y).length;
+      todayCountEl.textContent = events.filter(e => e.date === todayYMD()).length;
+      const cats = {}; events.forEach(e => cats[e.category] = (cats[e.category] || 0) + 1);
+      catBreakdownEl.textContent = Object.entries(cats).map(([k, v]) => `${k}:${v}`).join(', ') || '—';
+    }
+    exportBtn.onclick = () => { const blob = new Blob([JSON.stringify(events)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'events.json'; a.click(); }
+    importBtn.onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json'; inp.onchange = () => { const fr = new FileReader(); fr.onload = () => { try { events = JSON.parse(fr.result); saveStore(); } catch (err) { alert('Invalid file.') } }; fr.readAsText(inp.files[0]); }; inp.click(); }
+    clearBtn.onclick = () => { if (confirm('Clear all events?')) { events = []; saveStore(); } }
+    document.getElementById('toggleTheme').onclick = function () { if (document.body.style.background.includes('#0f1724')) { document.body.style.background = 'linear-gradient(180deg,#f5f7fa,#c3cfe2)'; this.textContent = '🌞'; } else { document.body.style.background = 'linear-gradient(180deg,#0f1724,#1a2035)'; this.textContent = '🌙'; } }
+    renderCalendar();
+  </script>
+</body>
+
+</html>
